@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { marcasApi } from '../../api/marcas.api';
+import { trackViewMarca } from '../../services/analytics';
 
 const MarcaPage = () => {
   const { t } = useTranslation();
@@ -25,6 +26,11 @@ const MarcaPage = () => {
         setLoading(false);
       });
   }, [slug, t]);
+
+  // Meta Pixel: ViewContent al entrar a la página de una marca
+  useEffect(() => {
+    if (marca?.nombre) trackViewMarca(marca.nombre);
+  }, [marca]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-white"><div className="text-2xl text-gray-400 font-light tracking-wider animate-pulse">{t('marcaPage.loading')}</div></div>;
   if (error) return <div style={{color:'red',padding:'2rem'}}>{error}</div>;

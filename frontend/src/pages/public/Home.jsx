@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { marcasApi } from '../../api/marcas.api';
 import { ArrowRight, Phone, MessageCircle, MapPin, Mail, Users } from 'lucide-react';
 import ClientesCercanos from '../../components/public/ClientesCercanos';
+import { trackContacto } from '../../services/analytics';
 
 // Importamos los estilos de las plantillas para tener las fuentes disponibles
 import '../../styles/pages/plantilla1.css';
@@ -248,9 +249,10 @@ const Home = () => {
               </div>
             </button>
             <a 
-              href="https://wa.me/5492914277849" 
-              target="_blank" 
-              rel="noopener noreferrer" 
+              href="https://wa.me/5492914277849"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackContacto('whatsapp', 'home_hero')}
               className="flex items-center gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
             >
               <MessageCircle size={24} className="group-hover:scale-130 transition-transform" />
@@ -382,6 +384,7 @@ const Home = () => {
                   href="https://wa.me/5492914277849" 
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackContacto('whatsapp', 'home_cta_telefono')}
                   className="group inline-flex items-center gap-3 px-8 py-4 bg-transparent border-2 border-white text-white rounded-xl font-bold text-lg transition-all duration-300 w-full sm:w-auto justify-center hover:scale-104"
                 >
                   <Phone className="w-5 h-5 group-hover:scale-150 transition-transform" />
@@ -394,6 +397,7 @@ const Home = () => {
                   href="https://wa.me/5492914277849" 
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackContacto('whatsapp', 'home_cta_whatsapp')}
                   className="group flex items-center justify-center gap-3 p-6 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
                 >
                   <MessageCircle className="w-6 h-6 text-white group-hover:scale-180 transition-transform" />
@@ -417,9 +421,10 @@ const Home = () => {
                 </a>
 
                 <a 
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=ventasaumacar@gmail.com" 
+                  href="https://mail.google.com/mail/?view=cm&fs=1&to=ventasaumacar@gmail.com"
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackContacto('email', 'home_cta_email')}
                   className="group flex items-center justify-center gap-3 p-6 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
                 >
                   <Mail className="w-6 h-6 text-white group-hover:scale-150 transition-transform" />

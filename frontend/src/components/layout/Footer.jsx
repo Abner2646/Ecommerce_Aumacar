@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import useMarcasFooter from '../../hooks/useMarcasFooter';
 import { Instagram, Facebook, MapPin, Phone, MessageCircle } from 'lucide-react';
+import { trackContacto } from '../../services/analytics';
 import '../../styles/Footer.css';
 
 const Footer = () => {
@@ -77,7 +78,8 @@ const Footer = () => {
             <div className="cns-footer-contact-list">
               {/* Teléfono */}
               <a 
-                href="tel:02914517000" 
+                href="tel:02914517000"
+                onClick={() => trackContacto('telefono', 'footer')}
                 className="cns-footer-contact-item group"
               >
                 <Phone className="cns-footer-icon group-hover:text-white" size={18} />
@@ -88,9 +90,10 @@ const Footer = () => {
 
               {/* Whatsapp */}
               <a 
-                href="https://wa.me/5492914277849" 
-                target="_blank" 
+                href="https://wa.me/5492914277849"
+                target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackContacto('whatsapp', 'footer')}
                 className="cns-footer-contact-item group"
               >
                 <MessageCircle className="cns-footer-icon group-hover:text-white" size={18} />

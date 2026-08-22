@@ -5,6 +5,11 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useVehiculo } from "../../hooks/useVehiculos";
 import { useColoresVehiculo } from "../../hooks/useColores";
+import {
+  trackIniciarCompra,
+  trackFormularioCompleto,
+  trackLeadWhatsapp,
+} from "../../services/analytics";
 
 const ComprarForm = () => {
   const { t } = useTranslation();
@@ -57,6 +62,16 @@ const ComprarForm = () => {
     }
   }, [colorSeleccionado, id]);
 
+  // Meta Pixel: InitiateCheckout al abrir el formulario de compra
+  useEffect(() => {
+    if (!vehiculo) return;
+    trackIniciarCompra({
+      modelo: vehiculo.modelo,
+      marca: vehiculo.marca?.nombre,
+      precioUSD: vehiculo.precioUSD,
+    });
+  }, [vehiculo]);
+
   // Handlers
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -65,6 +80,10 @@ const ComprarForm = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    trackFormularioCompleto({
+      modelo: vehiculo?.modelo,
+      marca: vehiculo?.marca?.nombre,
+    });
     setShowModal(true);
   };
 
@@ -566,6 +585,14 @@ function ModalPago({ onClose, formData, vehiculo, color }) {
                 href={wppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackLeadWhatsapp({
+                    modelo: vehiculo?.modelo,
+                    marca: vehiculo?.marca?.nombre,
+                    precioUSD: vehiculo?.precioUSD,
+                    origen: 'modal_compra',
+                  })
+                }
                 className="inline-flex items-center justify-center gap-3 w-full max-w-md mx-auto bg-green-600 hover:bg-green-700 text-white font-semibold py-4 px-8 rounded-md transition-colors text-lg"
               >
                 <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">

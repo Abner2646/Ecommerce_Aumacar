@@ -1,9 +1,12 @@
 // src/App.jsx
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
+
+// Analytics
+import { trackPageView } from './services/analytics';
 
 // Styles
 import './globals.css';
@@ -48,11 +51,33 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * Dispara un PageView del Meta Pixel en cada cambio de ruta.
+ * El primero lo manda initAnalytics() al arrancar la app.
+ * Se saltean /admin y /login: son del panel interno y ensucian las métricas.
+ */
+function PageViewTracker() {
+  const { pathname } = useLocation();
+  const esPrimerRender = useRef(true);
+
+  useEffect(() => {
+    if (esPrimerRender.current) {
+      esPrimerRender.current = false;
+      return;
+    }
+    if (pathname.startsWith('/admin') || pathname.startsWith('/login')) return;
+    trackPageView();
+  }, [pathname]);
+
+  return null;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          <PageViewTracker />
           <Routes>
             {/* ══════════════════════════════════════════════════════════
                 RUTAS PÚBLICAS (con Layout principal)
