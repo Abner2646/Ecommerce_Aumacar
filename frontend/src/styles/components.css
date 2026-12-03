@@ -288,6 +288,14 @@
   margin-bottom: 1.5rem;
 }
 
+/* Variante para fondos claros (el badge base es blanco sobre oscuro) */
+.cns-pill-badge.cns-pill-badge--light {
+  color: var(--color-gray-800);
+  background-color: var(--color-gray-100, #f3f4f6);
+  border-color: var(--color-gray-200, #e5e7eb);
+  backdrop-filter: none;
+}
+
 
 /* Feature Card Premium */
 .cns-feature-card {
@@ -387,6 +395,13 @@
   background-position: center;
   background-attachment: fixed;
   filter: brightness(0.8) contrast(1.1);
+}
+
+/* En mobile/tablet el fondo fijo no funciona (iOS lo ignora o lo pixela): fondo normal */
+@media (max-width: 1024px), (hover: none) {
+  .cns-parallax-bg {
+    background-attachment: scroll;
+  }
 }
 
 /* Smooth Scroll */

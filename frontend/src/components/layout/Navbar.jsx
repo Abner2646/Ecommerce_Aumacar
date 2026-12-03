@@ -40,6 +40,10 @@ const Navbar = () => {
   // Determinar si estamos en una página de marca (para marcar "Marcas" como activo)
   const isInBrandPage = location.pathname.startsWith('/marca/');
 
+  // Páginas con fondo claro arriba de todo (sin hero oscuro): el navbar va en texto oscuro
+  const isLightPage = location.pathname.startsWith('/comprar/');
+  const useDarkLogo = isScrolled || isLightPage;
+
   // Limpiar timeout al desmontar
   useEffect(() => {
     return () => {
@@ -119,14 +123,14 @@ const Navbar = () => {
 
   return (
     <header 
-      className={`cns-navbar ${isScrolled ? 'cns-navbar--scrolled' : ''}`}
+      className={`cns-navbar ${isScrolled ? 'cns-navbar--scrolled' : ''} ${isLightPage ? 'cns-navbar--light' : ''}`}
       role="banner"
     >
       <nav className="cns-navbar-container" aria-label={t('navbar.ariaLabel')}>
         {/* Logo */}
         <Link to="/" className="cns-navbar-logo" aria-label={t('navbar.logoAriaLabel')}>
           <img 
-            src={isScrolled ? symbolDark : symbolLight} 
+            src={useDarkLogo ? symbolDark : symbolLight}
             alt="" 
             aria-hidden="true"
             className="cns-navbar-logo-symbol"
@@ -235,14 +239,14 @@ const Navbar = () => {
             >
               ×
             </button>
-            {/* Contacto */}
-            <div className="cns-navbar-mobile-list" style={{marginTop: 48}}>
+            {/* Marcas + Contacto */}
+            <div className="cns-navbar-mobile-list">
+              <span className="cns-navbar-mobile-label">{t('navbar.brands')}</span>
               {marcas.map(marca => (
                 <a
                   key={marca.id}
                   href={`/marca/${marca.slug}`}
-                  className="cns-navbar-mobile-link"
-                  style={{ display: 'block', width: '100%', textAlign: 'left', marginBottom: 8, fontWeight: 'bold', color: '#111', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                  className={`cns-navbar-mobile-link cns-navbar-mobile-link--brand ${location.pathname === `/marca/${marca.slug}` ? 'cns-navbar-mobile-link--active' : ''}`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {marca.nombre?.toUpperCase()}
@@ -254,7 +258,6 @@ const Navbar = () => {
                   window.dispatchEvent(new CustomEvent('scrollToContacto'));
                   setIsMobileMenuOpen(false);
                 }}
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', width: '100%', textAlign: 'left', marginBottom: 8 }}
               >
                 {t('navbar.contact')}
               </button>

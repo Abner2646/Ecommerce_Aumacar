@@ -1,33 +1,42 @@
-/* ==================== RESPONSIVE MOBILE (max-width: 767px) ====================  */
+/* ==================== RESPONSIVE MOBILE (max-width: 767px) ====================
+   Escala tipográfica mobile: los títulos siempre quedan por encima del texto
+   corrido. h1/h2 usan [class] para ganarle a las utilidades .text-4xl/.text-5xl. */
 @media (max-width: 767px) {
-  .plantilla3-root h1 {
-    font-size: 2.2rem !important;
-    line-height: 2.5rem !important;
+  .plantilla3-root h1,
+  .plantilla3-root h1[class] {
+    font-size: clamp(2.25rem, 10vw, 3rem) !important;
+    line-height: 1.1 !important;
   }
-  .plantilla3-root h2 {
+  .plantilla3-root h2,
+  .plantilla3-root h2[class] {
+    font-size: clamp(1.75rem, 7.5vw, 2.25rem) !important;
+    line-height: 1.15 !important;
+  }
+  .plantilla3-root .text-2xl {
+    font-size: 1.375rem !important;
+    line-height: 1.75rem !important;
+  }
+  .plantilla3-root .text-3xl {
     font-size: 1.5rem !important;
     line-height: 2rem !important;
   }
-  .plantilla3-root .text-2xl, .plantilla3-root .text-3xl, .plantilla3-root .text-4xl, .plantilla3-root .text-5xl {
-    font-size: 1.2rem !important;
-    line-height: 1.5rem !important;
+  .plantilla3-root .text-4xl, .plantilla3-root .text-5xl {
+    font-size: 1.875rem !important;
+    line-height: 2.25rem !important;
   }
   .plantilla3-root .spec-card {
     padding: 1rem !important;
   }
-  .plantilla3-root .grid {
-    grid-template-columns: 1fr !important;
-  }
   .plantilla3-root .px-8 {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
   }
   .plantilla3-root .py-24 {
-    padding-top: 2rem !important;
-    padding-bottom: 2rem !important;
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
   }
   .plantilla3-root .mb-16 {
-    margin-bottom: 1.5rem !important;
+    margin-bottom: 2rem !important;
   }
 }
 /* Botones 'Ver Detalles' sin borde en plantilla3 */

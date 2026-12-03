@@ -108,7 +108,7 @@ const Plantilla2 = ({ marca }) => {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button
                 type="button"
-                className="flex items-center gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
+                className="flex items-center justify-center sm:justify-start w-[220px] sm:w-auto gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
                 onClick={() => {
                   const section = document.getElementById('linea-completa');
                   if (section) {
@@ -129,7 +129,7 @@ const Plantilla2 = ({ marca }) => {
                 href="https://wa.me/5492914277849"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
+                className="flex items-center justify-center sm:justify-start w-[220px] sm:w-auto gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
               >
                 <MessageCircle size={24} className="group-hover:scale-130 transition-transform" />
                 <div className="flex flex-col items-center">
@@ -158,7 +158,7 @@ const Plantilla2 = ({ marca }) => {
           <div className="flex justify-center gap-2 mb-12 border-b border-gray-200">
             <button
               onClick={() => setActiveTab('all')}
-              className={`px-8 py-4 font-semibold transition-all duration-200 border-b-2 ${
+              className={`px-4 sm:px-8 py-4 font-semibold whitespace-nowrap transition-all duration-200 border-b-2 ${
                 activeTab === 'all'
                   ? 'border-gray-900 text-gray-900'
                   : 'border-transparent text-gray-400 hover:text-gray-600'
@@ -168,7 +168,7 @@ const Plantilla2 = ({ marca }) => {
             </button>
             <button
               onClick={() => setActiveTab('specs')}
-              className={`px-8 py-4 font-semibold transition-all duration-200 border-b-2 ${
+              className={`px-4 sm:px-8 py-4 font-semibold whitespace-nowrap transition-all duration-200 border-b-2 ${
                 activeTab === 'specs'
                   ? 'border-gray-900 text-gray-900'
                   : 'border-transparent text-gray-400 hover:text-gray-600'
@@ -297,7 +297,7 @@ const Plantilla2 = ({ marca }) => {
       </section>
 
       {/* ==================== SECCIÓN 3: PARALLAX ==================== */}
-      <section className="cns-parallax hidden md:block">
+      <section className="cns-parallax">
         <div className="cns-parallax-bg" style={{ backgroundImage: `url(${marca?.fotoDelMedio})` }}>
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-gray-900/90 via-gray-900/70 to-gray-900/40"></div>

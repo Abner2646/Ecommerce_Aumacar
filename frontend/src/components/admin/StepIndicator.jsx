@@ -60,8 +60,8 @@ const StepIndicator = ({
                 <div className="mt-2 text-center">
                   <p 
                     className={`
-                      text-sm font-medium
-                      ${isActive ? 'text-gray-900' : 'text-gray-500'}
+                      text-xs sm:text-sm font-medium whitespace-nowrap
+                      ${isActive ? 'text-gray-900' : 'text-gray-500 hidden sm:block'}
                       ${isClickable ? 'cursor-pointer hover:text-gray-900' : ''}
                     `}
                     onClick={() => handleClick(stepNumber)}
@@ -69,7 +69,7 @@ const StepIndicator = ({
                     {step.label}
                   </p>
                   {step.description && (
-                    <p className="text-xs text-gray-400 hidden sm:block">
+                    <p className="text-xs text-gray-400 hidden lg:block">
                       {step.description}
                     </p>
                   )}
@@ -78,7 +78,7 @@ const StepIndicator = ({
 
               {/* Connector Line */}
               {!isLast && (
-                <div className="flex-1 mx-4 hidden sm:block">
+                <div className="flex-1 mx-2 lg:mx-4 hidden sm:block">
                   <div 
                     className={`
                       h-1 rounded-full transition-all duration-300

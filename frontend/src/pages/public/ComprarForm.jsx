@@ -128,7 +128,7 @@ const ComprarForm = () => {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Section */}
-      <section className="cns-section bg-gray-50">
+      <section className="cns-section bg-gray-50 pt-24 lg:pt-32">
         <div className="cns-container">
           <div className="max-w-4xl mx-auto">
             {/* Header */}

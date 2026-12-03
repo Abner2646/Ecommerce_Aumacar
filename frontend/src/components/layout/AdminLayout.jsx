@@ -5,7 +5,9 @@ import { useAuth } from '../../hooks/useAuth';
 import Sidebar from '../admin/Sidebar';
 
 const AdminLayout = () => {
-  const { user, loading } = useAuth();
+  // El contexto expone `isLoading` (antes se leía `loading`, que no existe, y al
+  // recargar una página del panel redirigía al login antes de verificar el token)
+  const { user, isLoading: loading } = useAuth();
 
   // Mientras verifica autenticación
   if (loading) {

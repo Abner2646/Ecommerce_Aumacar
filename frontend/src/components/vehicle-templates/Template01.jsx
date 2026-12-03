@@ -165,7 +165,7 @@ export default function Template01({ vehiculo, caracteristicas: caracteristicasP
   else if (plantillaMarca === 'plantilla3') plantillaRootClass = 'plantilla3-root';
 
   return (
-    <div className={`${plantillaRootClass} template-02-tesla bg-black`}>
+    <div className={`${plantillaRootClass} template-02-tesla bg-black overflow-clip`}>
       <style>{`
         @keyframes pulse-ring {
           0% { transform: scale(1); opacity: 0.8; }
@@ -236,7 +236,7 @@ export default function Template01({ vehiculo, caracteristicas: caracteristicasP
       <section className="relative bg-black">
         {mediaItems.length > 0 ? (
           <div
-            className="relative w-full h-auto aspect-video md:h-screen overflow-hidden"
+            className="relative w-full h-[70svh] min-h-[420px] md:h-screen md:min-h-0 overflow-hidden"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -399,11 +399,11 @@ export default function Template01({ vehiculo, caracteristicas: caracteristicasP
               </h2>
             </div>
 
-            <div className="grid gap-4 md:gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+            <div className="grid gap-4 md:gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
               {specs.map((spec, index) => (
                 <div
                   key={index}
-                  className={`spec-card relative p-6 rounded-2xl border-2 ${
+                  className={`spec-card relative min-w-0 p-5 lg:p-6 rounded-2xl border-2 ${
                     spec.highlight
                       ? 'bg-white text-black border-white shadow-2xl'
                       : 'bg-white/5 border-white/10 hover:border-white/30 hover:bg-white/10 text-white'
@@ -420,7 +420,7 @@ export default function Template01({ vehiculo, caracteristicas: caracteristicasP
                   }`}>
                     {spec.label}
                   </div>
-                  <div className={`text-xl md:text-2xl font-bold ${
+                  <div className={`text-xl lg:text-2xl font-bold break-words ${
                     spec.highlight ? 'text-black' : 'text-white'
                   }`}>
                     {spec.value}

@@ -243,7 +243,7 @@ export default function Template04({ vehiculo, caracteristicas: caracteristicasP
   // ==================== RENDER ====================
   
   return (
-    <div className={`${plantillaRootClass} template-04-minimal bg-black`}>
+    <div className={`${plantillaRootClass} template-04-minimal bg-black overflow-clip`}>
       <style>{`
         .fade-in-section {
           opacity: 0;
@@ -397,7 +397,7 @@ export default function Template04({ vehiculo, caracteristicas: caracteristicasP
       {/* ============================================ */}
       {/* SECCIÓN 1: HERO CON IMAGEN ESTÁTICA */}
       {/* ============================================ */}
-      <section className="relative h-auto aspect-video md:h-screen w-full overflow-hidden">
+      <section className="relative h-[85svh] min-h-[520px] md:h-screen md:min-h-0 w-full overflow-hidden">
         {imagenPrincipal ? (
           <div 
             className="absolute inset-0 w-full h-full bg-cover bg-center"
@@ -456,7 +456,7 @@ export default function Template04({ vehiculo, caracteristicas: caracteristicasP
       {/* ============================================ */}
       {imagenesPrincipales.length > 0 && (
         <section 
-          className="relative h-auto aspect-video md:h-screen w-full overflow-hidden bg-black"
+          className="relative aspect-[4/3] md:aspect-auto md:h-screen w-full overflow-hidden bg-black"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
@@ -554,11 +554,11 @@ export default function Template04({ vehiculo, caracteristicas: caracteristicasP
 
               {/* Grid centrado de especificaciones */}
               <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '3rem', maxWidth: 'fit-content' }}>
+                <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 md:gap-y-10 md:gap-x-12 max-w-5xl mx-auto">
                   {specs.map((spec, index) => (
                     <div
                       key={index}
-                      className="spec-card text-center space-y-3 flex flex-col items-center"
+                      className="spec-card w-[128px] md:w-[140px] text-center space-y-3 flex flex-col items-center"
                       style={{ animationDelay: `${index * 0.05}s` }}
                     >
                       {/* Icono */}

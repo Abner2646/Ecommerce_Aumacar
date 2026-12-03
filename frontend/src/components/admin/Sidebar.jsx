@@ -49,7 +49,7 @@ const Sidebar = () => {
   ];
 
   // Detectar mobile
-  const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+  const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches;
 
   // Cerrar sidebar al navegar (delay en mobile para evitar conflicto con React Router)
   const handleNavClick = () => {

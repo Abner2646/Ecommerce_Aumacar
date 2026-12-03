@@ -263,10 +263,12 @@
 /* Responsive adjustments */
 @media (max-width: 640px) {
   .cns-footer {
-    padding-top: 2rem;
+    padding-top: 3rem;
   }
-  
+
+  /* Más aire entre bloques que dentro de cada bloque: si no, cada título
+     parece pertenecer a la columna de arriba */
   .cns-footer-grid {
-    gap: 1.5rem;
+    gap: 2.75rem;
   }
 }

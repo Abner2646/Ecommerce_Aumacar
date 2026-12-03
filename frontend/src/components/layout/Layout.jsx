@@ -7,10 +7,12 @@ import { useLocation } from 'react-router-dom';
 
 const Layout = () => {
   const location = useLocation();
-  const hideFooter = location.pathname.replace(/\/$/, '') === '/login' || location.pathname.startsWith('/vehiculo/');
+  const isLogin = location.pathname.replace(/\/$/, '') === '/login';
+  const hideFooter = isLogin || location.pathname.startsWith('/vehiculo/');
   return (
     <div className="cns-layout-container">
-      <Navbar />
+      {/* El login del panel tiene su propio branding: el navbar público quedaba encima */}
+      {!isLogin && <Navbar />}
       <main className="cns-layout-main">
         <Outlet />
       </main>

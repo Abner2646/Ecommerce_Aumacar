@@ -90,7 +90,8 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
       if (rect.top < window.innerHeight && rect.bottom > 0) {
         const progress = (scrolled - sectionTop + window.innerHeight) / (sectionHeight + window.innerHeight);
         const offset = Math.min(30, Math.max(-30, (progress - 0.5) * 60)); // Rango: -30px a +30px
-        setParallaxOffset(offset);
+        // En mobile las imágenes van apiladas a todo el ancho: sin desplazamiento para que no se encimen
+        setParallaxOffset(window.innerWidth < 768 ? 0 : offset);
       }
     };
 
@@ -247,7 +248,7 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
     else plantillaRootClass = '';
   
   return (
-    <div className={`${plantillaRootClass} template-03-dynamic bg-black`}>
+    <div className={`${plantillaRootClass} template-03-dynamic bg-black overflow-clip`}>
       <style>{`
         @keyframes pulse-ring {
           0% {
@@ -404,7 +405,7 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
       {/* ============================================ */}
       {/* SECCIÓN 1: HERO VIDEO (IGUAL TEMPLATE02) */}
       {/* ============================================ */}
-      <section className="relative h-auto aspect-video md:h-screen w-full overflow-hidden">
+      <section className="relative h-[85svh] min-h-[520px] md:h-screen md:min-h-0 w-full overflow-hidden">
         {videoUrl ? (
           <>
             <video
@@ -526,7 +527,7 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
 
               {/* Imagen 2 - Derecha centro (con parallax) - Superposición 10% */}
               <div 
-                className="relative z-20 w-full md:w-2/3 lg:w-1/2 ml-auto -mt-[10%]"
+                className="relative z-20 w-full md:w-2/3 lg:w-1/2 ml-auto mt-4 md:-mt-[10%]"
                 style={{ transform: `translateY(${parallaxOffset}px)` }}
               >
                 <div className="staggered-image rounded-lg overflow-hidden shadow-2xl">
@@ -539,7 +540,7 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
               </div>
 
               {/* Imagen 3 - Izquierda abajo - Superposición 10% */}
-              <div className="relative z-10 w-full md:w-2/3 lg:w-1/2 -mt-[10%]">
+              <div className="relative z-10 w-full md:w-2/3 lg:w-1/2 mt-4 md:-mt-[10%]">
                 <div className="staggered-image rounded-lg overflow-hidden shadow-2xl">
                   <img
                     src={imagenesSalteadas[2].url}
@@ -839,11 +840,11 @@ export default function Template03({ vehiculo, caracteristicas: caracteristicasP
 
             {/* Grid compacto de especificaciones - CENTRADO */}
             <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '3rem', maxWidth: 'fit-content' }}>
+              <div className="flex flex-wrap justify-center gap-x-6 gap-y-4 md:gap-y-10 md:gap-x-12 max-w-5xl mx-auto">
                 {specs.map((spec, index) => (
                   <div
                     key={index}
-                    className="spec-card text-center space-y-3 flex flex-col items-center"
+                    className="spec-card w-[128px] md:w-[140px] text-center space-y-3 flex flex-col items-center"
                     style={{ animationDelay: `${index * 0.05}s` }}
                   >
                     {/* Icono */}
