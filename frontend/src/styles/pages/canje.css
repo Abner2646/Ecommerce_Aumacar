@@ -1,0 +1,224 @@
+/* /src/styles/pages/canje.css
+   Plan canje sobre el blanco de la sección (prefijo dg-canje-): sin card ni video.
+   Carrusel de 0km recortados a la izquierda; texto, pasos y formulario a la derecha.
+   En el celular el carrusel va arriba, como portada. Usa las variables de .dg-home (homeDG.css). */
+
+/* Mismo ancho que "Selecciona tu marca": todo el .dg-container, sin otro máximo */
+.dg-canje {
+  display: grid;
+  gap: 2.75rem;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .dg-canje { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(3rem, 5vw, 5.5rem); }
+}
+
+/* ── Carrusel: solo el auto, sin fondo, apoyado en una sombra ── */
+.dg-canje-carrusel { position: relative; min-width: 0; }
+@media (max-width: 1023px) { .dg-canje-carrusel { width: 100%; max-width: 40rem; margin: 0 auto; } }
+
+.dg-canje-escena { position: relative; aspect-ratio: 16 / 10; touch-action: pan-y; }
+.dg-canje-piso {
+  position: absolute; left: 10%; right: 10%; bottom: 2%; height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(22, 25, 29, 0.26), rgba(22, 25, 29, 0));
+}
+.dg-canje-auto {
+  position: absolute; inset: 0;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 5%;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Todos a la misma altura; los muy largos se achican hasta entrar a lo ancho, apoyados abajo */
+.dg-canje-auto img {
+  display: block; width: auto; height: 80%; max-width: 100%;
+  object-fit: contain; object-position: center bottom;
+  -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
+}
+/* Entra desde el costado hacia el que se avanza y el anterior se va para el otro lado */
+.dg-canje-auto.is-activo { opacity: 1; animation: dg-canje-entra 0.95s var(--dg-curva) both; }
+.dg-canje-auto.is-sale { animation: dg-canje-sale 0.6s cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes dg-canje-entra {
+  from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 14%)) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dg-canje-sale {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(calc(var(--dir, 1) * -14%)) scale(0.97); }
+}
+
+/* Debajo del auto: el nombre a la izquierda; los puntos y las flechas a la derecha */
+.dg-canje-pie { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.dg-canje-nombre { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; margin: 0; }
+.dg-canje-nombre small { color: var(--dg-muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.dg-canje-nombre span {
+  color: var(--dg-muted); font-family: var(--dg-display); font-size: 1.375rem; letter-spacing: -0.02em; white-space: nowrap;
+  animation: dg-canje-nombre 0.6s var(--dg-curva) both;
+}
+.dg-canje-nombre strong { color: var(--dg-primary); font-weight: 700; }
+/* Versiones del auto: lugar para dos renglones, así la sección no salta al cambiar de auto */
+.dg-canje-nombre em {
+  display: block; min-height: 2.7em; color: var(--dg-muted); font-size: 0.8125rem; font-style: normal; line-height: 1.35;
+  animation: dg-canje-nombre 0.6s var(--dg-curva) 0.05s both;
+}
+@keyframes dg-canje-nombre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Con más de cinco autos, en lugar de puntos: número y una barra que se llena hasta el próximo */
+.dg-canje-contador {
+  display: flex; align-items: center; gap: 0.75rem; margin-right: 0.5rem;
+  color: var(--dg-primary); font-family: var(--dg-display); font-size: 0.875rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.dg-canje-contador i { color: var(--dg-muted); font-style: normal; font-weight: 400; }
+.dg-canje-barra { position: relative; width: 4.5rem; height: 0.25rem; overflow: hidden; border-radius: 999px; background: rgba(22, 25, 29, 0.12); }
+.dg-canje-barra i { position: absolute; inset: 0; border-radius: inherit; background: var(--dg-primary); transform-origin: left center; }
+.dg-canje-carrusel.is-auto .dg-canje-barra i { animation: dg-canje-progreso var(--dg-canje-pausa, 7000ms) linear both; }
+@media (max-width: 479px) { .dg-canje-barra { width: 3rem; } }
+
+.dg-canje-controles { display: flex; flex: none; align-items: center; gap: 0.5rem; }
+.dg-canje-puntos { display: flex; align-items: center; margin-right: 0.35rem; }
+.dg-canje-punto {
+  display: grid; place-items: center; width: 1.5rem; height: 2.75rem; padding: 0;
+  border: 0; background: none; cursor: pointer; transition: width 0.45s var(--dg-curva);
+}
+.dg-canje-punto i {
+  position: relative; display: block; width: 0.5rem; height: 0.375rem; overflow: hidden;
+  border-radius: 999px; background: rgba(22, 25, 29, 0.18);
+  transition: width 0.45s var(--dg-curva);
+}
+.dg-canje-punto:hover i { background: rgba(22, 25, 29, 0.32); }
+.dg-canje-punto.is-activo { width: 2.75rem; }
+.dg-canje-punto.is-activo i { width: 2rem; background: rgba(22, 25, 29, 0.14); }
+.dg-canje-punto.is-activo i::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--dg-primary); transform-origin: left center;
+}
+/* Mientras pasa solo, el punto activo se llena con el tiempo que falta para el próximo auto */
+.dg-canje-carrusel.is-auto .dg-canje-punto.is-activo i::after { animation: dg-canje-progreso var(--dg-canje-pausa, 7000ms) linear both; }
+@keyframes dg-canje-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.dg-canje-punto:focus-visible { outline: 2px solid var(--dg-primary); outline-offset: 2px; border-radius: 6px; }
+
+.dg-canje-flecha {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+  border: 1px solid rgba(22, 25, 29, 0.14); border-radius: 50%;
+  background: #FFFFFF; color: var(--dg-primary); cursor: pointer;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+.dg-canje-flecha:hover { border-color: var(--dg-primary); background: var(--dg-primary); color: #FFFFFF; }
+.dg-canje-flecha:focus-visible { outline: 2px solid var(--dg-primary); outline-offset: 2px; }
+@media (max-width: 479px) {
+  .dg-canje-flecha { display: none; } /* en el celular alcanza con deslizar y los puntos */
+  .dg-canje-nombre span { font-size: 1.2rem; }
+}
+
+/* ── Texto (con .dg-canje adelante para ganarle a .dg-h2 y .dg-sub de homeDG.css, que carga después) ── */
+.dg-canje-texto { min-width: 0; }
+.dg-canje .dg-canje-texto .dg-kicker { text-align: left; }
+.dg-canje .dg-canje-titulo { font-size: clamp(2.25rem, 4vw, 3.5rem); text-align: left; text-wrap: balance; }
+
+/* Pasos como recorrido: círculos vacíos unidos por una línea fina y, debajo, la acción y su detalle.
+   Cuando los pasos quedan enteros en pantalla (.is-visto, lo pone PlanCanje.jsx), se pinta el 1, la
+   línea avanza hasta el 2 y lo pinta, y sigue hasta el 3. Al salir de pantalla vuelve a empezar,
+   así se ve cada vez que alguien llega. Son animaciones (no transiciones) para que arranquen siempre
+   desde cero. En el celular el recorrido baja en vertical. */
+.dg-canje-pasos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 2.25rem 0 0; padding: 0; list-style: none; }
+.dg-canje-pasos li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding-right: 1rem; }
+/* ::after es la vía gris; ::before, el avance que la va pintando */
+.dg-canje-pasos li::after,
+.dg-canje-pasos li::before { content: ''; position: absolute; top: 0.875rem; left: 2.5rem; right: 0.75rem; height: 1px; }
+.dg-canje-pasos li::after { background: rgba(22, 25, 29, 0.16); }
+.dg-canje-pasos li::before {
+  z-index: 1; height: 2px; margin-top: -0.5px; border-radius: 2px; background: var(--dg-primary);
+  transform: scaleX(0); transform-origin: left center;
+}
+.dg-canje-pasos li:last-child::after,
+.dg-canje-pasos li:last-child::before { display: none; }
+.dg-canje-pasos.is-visto li::before { animation: dg-canje-linea 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--dg-canje-linea, 0s) both; }
+@keyframes dg-canje-linea { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.dg-canje-num {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; margin-bottom: 0.75rem;
+  border-radius: 50%; background: #FFFFFF; box-shadow: inset 0 0 0 1.5px var(--dg-primary); color: var(--dg-primary);
+  font-family: var(--dg-display); font-size: 0.8125rem; font-weight: 700;
+}
+/* El relleno del círculo crece suave desde el centro y el número pasa a blanco */
+.dg-canje-num::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--dg-primary);
+  transform: scale(0);
+}
+.dg-canje-pasos.is-visto .dg-canje-num { animation: dg-canje-numero 0.5s ease calc(var(--dg-canje-num, 0s) + 0.2s) both; }
+.dg-canje-pasos.is-visto .dg-canje-num::before { animation: dg-canje-relleno 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--dg-canje-num, 0s) both; }
+@keyframes dg-canje-numero { from { color: var(--dg-primary); } to { color: #FFFFFF; } }
+@keyframes dg-canje-relleno { from { transform: scale(0); } to { transform: scale(1); } }
+/* Tiempos: el 1 se pinta enseguida, la línea tarda 1,6 s en cada tramo y cada círculo empieza a
+   pintarse justo cuando la línea está por llegar */
+.dg-canje-pasos li:nth-child(1) { --dg-canje-num: 0.3s; --dg-canje-linea: 0.7s; }
+.dg-canje-pasos li:nth-child(2) { --dg-canje-num: 2.15s; --dg-canje-linea: 2.55s; }
+.dg-canje-pasos li:nth-child(3) { --dg-canje-num: 4s; }
+
+.dg-canje-pasos strong { color: var(--dg-primary); font-family: var(--dg-display); font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.dg-canje-paso-texto { color: var(--dg-muted); font-size: 0.875rem; line-height: 1.45; }
+@media (max-width: 639px) {
+  .dg-canje-pasos { grid-template-columns: minmax(0, 1fr); row-gap: 1.25rem; }
+  .dg-canje-pasos li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); column-gap: 0.85rem; row-gap: 0.1rem; padding-right: 0; }
+  .dg-canje-num { grid-row: 1 / span 2; margin-bottom: 0; }
+  .dg-canje-pasos strong, .dg-canje-paso-texto { grid-column: 2; }
+  .dg-canje-pasos strong { padding-top: 0.2rem; }
+  .dg-canje-pasos li::after,
+  .dg-canje-pasos li::before { top: 2.15rem; bottom: -1.1rem; left: 0.875rem; right: auto; width: 1px; height: auto; margin-top: 0; }
+  .dg-canje-pasos li::before { width: 2px; margin-left: -0.5px; transform: scaleY(0); transform-origin: center top; }
+  .dg-canje-pasos.is-visto li::before { animation-name: dg-canje-linea-vertical; }
+}
+@keyframes dg-canje-linea-vertical { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* Los pasos se animan también con "menos movimiento" (por ejemplo, Windows con las animaciones
+   apagadas): es un relleno suave, sin nada que se desplace por la pantalla. */
+
+/* ── Formulario: los cuatro campos en una sola pieza blanca, separados por filetes, con la
+   etiqueta adentro de cada campo. El campo en uso se marca con una línea abajo. ── */
+.dg-canje-form { margin-top: 2.25rem; }
+.dg-canje-campos {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden;
+  border: 1px solid rgba(22, 25, 29, 0.12); border-radius: 1.1rem; background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(22, 25, 29, 0.04), 0 18px 36px -24px rgba(22, 25, 29, 0.3);
+}
+@media (min-width: 1200px) { .dg-canje-campos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dg-canje-campo {
+  position: relative; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0;
+  padding: 0.9rem 1.1rem 0.8rem; cursor: text;
+  transition: background-color 0.2s ease, box-shadow 0.25s ease;
+}
+.dg-canje-campo + .dg-canje-campo { border-left: 1px solid rgba(22, 25, 29, 0.1); }
+@media (max-width: 1199px) {
+  .dg-canje-campo:nth-child(odd) { border-left: 0; }
+  .dg-canje-campo:nth-child(n + 3) { border-top: 1px solid rgba(22, 25, 29, 0.1); }
+}
+@media (max-width: 359px) {
+  .dg-canje-campos { grid-template-columns: minmax(0, 1fr); }
+  .dg-canje-campo + .dg-canje-campo { border-top: 1px solid rgba(22, 25, 29, 0.1); border-left: 0; }
+}
+.dg-canje-campo:hover { background: #FAFAFB; }
+.dg-canje-campo:focus-within { background: #F6F7F9; box-shadow: inset 0 -2px 0 var(--dg-primary); }
+.dg-canje-campo > span { color: var(--dg-muted); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.dg-canje-campo input {
+  box-sizing: border-box; width: 100%; height: 1.6rem; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--dg-primary);
+  font: inherit; font-size: 1rem; font-weight: 500;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.dg-canje-campo input:focus { outline: none; }
+.dg-canje-campo input::-webkit-outer-spin-button,
+.dg-canje-campo input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+.dg-canje-campo input::placeholder { color: rgba(22, 25, 29, 0.32); font-weight: 400; }
+.dg-canje .dg-canje-enviar { margin-top: 1rem; min-height: 3.5rem; font-size: 0.8125rem; }
+.dg-canje .dg-canje-enviar:hover { transform: scale(1.015); }
+
+/* Con "menos movimiento" los autos cambian igual cada 7 s, pero con un fundido, sin deslizarse */
+@media (prefers-reduced-motion: reduce) {
+  .dg-canje-auto.is-activo { animation: dg-canje-fundido 0.7s ease both; }
+  .dg-canje-auto.is-sale { animation: dg-canje-fundido-sale 0.5s ease both; }
+  .dg-canje-nombre span, .dg-canje-nombre em { animation: dg-canje-fundido 0.5s ease both; }
+}
+@keyframes dg-canje-fundido { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dg-canje-fundido-sale { from { opacity: 1; } to { opacity: 0; } }

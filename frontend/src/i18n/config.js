@@ -43,8 +43,8 @@ const resources = {
         hero: {
           badge: "Performance & Excelencia",
           title: "Bienvenido a aumacar",
-          subtitle: "Concesionaria oficial SUBARU y SUZUKI. Descubre la excelencia automotriz con las mejores marcas del mercado.",
-          btnExploreBrands: "Explorar Marcas",
+          subtitle: "Descubrí la excelencia automotriz con las mejores marcas del mercado. Te asesoramos para que elijas el auto ideal.",
+          btnExploreBrands: "Ver modelos",
           btnWhatsApp: "WhatsApp",
           btnWhatsAppSubtitle: "Consulta rápida",
         },
@@ -65,7 +65,7 @@ const resources = {
             description: "Planes de financiamiento adaptados a tus necesidades con las mejores tasas del mercado",
           },
           service: {
-            title: "Servicio Técnico",
+            title: "Servicio Postventa",
             description: "Centro de servicio autorizado con técnicos certificados y repuestos originales",
           },
         },
@@ -396,7 +396,7 @@ const resources = {
           badge: "Performance & Excellence",
           title: "Welcome to aumacar",
           subtitle: "Official SUBARU and SUZUKI dealership. Discover automotive excellence with the best brands in the market.",
-          btnExploreBrands: "Explore Brands",
+          btnExploreBrands: "View models",
           btnWhatsApp: "WhatsApp",
           btnWhatsAppSubtitle: "Quick inquiry",
         },
@@ -417,7 +417,7 @@ const resources = {
             description: "Flexible financing plans adapted to your needs with the best market rates",
           },
           service: {
-            title: "Technical Service",
+            title: "After-Sales Service",
             description: "Authorized service center with certified technicians and original parts",
           },
         },

@@ -1,7 +1,8 @@
 // src/App.jsx
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+// Herramientas de React Query desactivadas: su botón flotante tapaba el WhatsApp
+// import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'react-hot-toast';
 import React, { Suspense, useEffect, useRef } from 'react';
 
@@ -17,6 +18,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 
 // Layouts
 import Layout from './components/layout/Layout.jsx';
+import SmoothScroll from './components/layout/SmoothScroll.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 
 // Pages
@@ -78,6 +80,7 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <PageViewTracker />
+          <SmoothScroll />
           <Routes>
             {/* ══════════════════════════════════════════════════════════
                 RUTAS PÚBLICAS (con Layout principal)
@@ -155,7 +158,7 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
 
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* <ReactQueryDevtools initialIsOpen={false} /> */}
     </QueryClientProvider>
   );
 }

@@ -1,0 +1,9 @@
+/* /src/styles/pages/anchoSecciones.css
+   Mismo ancho que "Selecciona tu marca" para Modelos más vendidos, Financiación, Plan canje y
+   Por qué elegirnos: todas ocupan el .dg-container completo (94rem como máximo, con 1.5rem de
+   margen a los costados en el celular y 2.5rem desde tablet), sin otro máximo adentro.
+   Plan canje y Por qué elegirnos ya lo cumplen; acá se sacan los máximos de Destacados (76rem)
+   y Financiación (84rem). Va aparte y se carga después de homeDG.css para que valga aunque esos
+   bloques cambien. */
+.dg-home .dg-cars-bento,
+.dg-home .dg-f01 { max-width: none; }

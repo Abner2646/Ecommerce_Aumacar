@@ -1,149 +1,112 @@
 // /src/components/layout/Footer.jsx
+//
+// Pie de página simple en cuatro columnas: marca (con redes), navegación, contacto y horario.
+// Rediseño del pie original con menos información: solo lo que la gente busca al final de la
+// página (a dónde ir, cómo contactar y cuándo está abierto).
+// Estilos: styles/Footer.css (bloque "Footer simple", prefijo ft-).
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Instagram, Facebook, Phone, MessageCircle, MapPin, ArrowUpRight } from 'lucide-react';
 import useMarcasFooter from '../../hooks/useMarcasFooter';
-import { Instagram, Facebook, MapPin, Phone, MessageCircle } from 'lucide-react';
 import { trackContacto } from '../../services/analytics';
+import symbolLight from '../../assets/images/symbol-aumacar-light-recorte.png';
 import '../../styles/Footer.css';
+
+const INSTAGRAM = 'https://www.instagram.com/subarusuzukibahia?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==';
+const FACEBOOK = 'https://www.facebook.com/subarusuzukibahia';
+const MAPA = 'https://www.google.com/maps/search/?api=1&query=Alvarado+802,+Bahía+Blanca,+B8000';
+
+const CONTACTO = [
+  { Icon: Phone, etiqueta: 'Llamadas', valor: '0291-4517000', href: 'tel:02914517000', track: 'telefono' },
+  { Icon: MessageCircle, etiqueta: 'WhatsApp', valor: '291-4277849', href: 'https://wa.me/5492914277849', track: 'whatsapp', externo: true, clase: 'ft-c--wa' },
+  { Icon: MapPin, etiqueta: 'Visitanos', valor: 'Alvarado 802, Bahía Blanca', href: MAPA, track: 'mapa', externo: true },
+];
 
 const Footer = () => {
   const { t } = useTranslation();
   const marcas = useMarcasFooter();
-  
+
+  const horarios = [
+    [t('footer.hours.weekdays'), '9:00 a 18:00'],
+    [t('footer.hours.saturday'), '9:00 a 13:00'],
+    [t('footer.hours.sunday'), t('footer.hours.closed')],
+  ];
+  const dia = new Date().getDay(); // 0 domingo … 6 sábado
+  const hoy = dia === 0 ? 2 : dia === 6 ? 1 : 0; // fila del horario de hoy
+
   return (
-    <footer className="cns-footer">
-      <div className="cns-container" style={{ marginTop: '30px' }}>
-        <div className="cns-footer-grid">
-          {/* COLUMNA 1: Logo y Redes */}
-          <div className="cns-footer-column">
-            <div className="cns-footer-logo-area">
-              <p className="text-2xl md:text-3xl text-white font-bold mt-2">
-                aumacar s.r.l
-              </p>
-            </div>
-            <p className="text-gray-400 text-sm leading-relaxed max-w-xs mt-6">
-              {t('footer.description')}
-            </p>
-            {/* Redes Sociales */}
-            <div className="cns-footer-socials">
-              <a 
-                href="https://www.instagram.com/subarusuzukibahia?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="cns-social-link"
-                aria-label="Instagram"
-              >
-                <Instagram size={20} strokeWidth={1.5} />
+    <footer className="ft">
+      <div className="ft-in">
+        <div className="ft-cols">
+          {/* Marca */}
+          <div className="ft-col ft-col--marca">
+            <Link to="/" className="ft-lockup" aria-label="Aumacar S.R.L. - Inicio">
+              <img src={symbolLight} alt="" />
+              <span>aumacar <small>s.r.l.</small></span>
+            </Link>
+            <p className="ft-frase">Concesionario oficial Subaru y Suzuki en Bahía Blanca.</p>
+            <div className="ft-redes">
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
+                onClick={() => trackContacto('instagram', 'footer')}>
+                <Instagram size={18} strokeWidth={1.8} aria-hidden="true" />
               </a>
-              <a 
-                href="https://www.facebook.com/subarusuzukibahia" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="cns-social-link"
-                aria-label="Facebook"
-              >
-                <Facebook size={20} strokeWidth={1.5} />
+              <a href={FACEBOOK} target="_blank" rel="noopener noreferrer" aria-label="Facebook"
+                onClick={() => trackContacto('facebook', 'footer')}>
+                <Facebook size={18} strokeWidth={1.8} aria-hidden="true" />
               </a>
             </div>
           </div>
 
-          {/* COLUMNA 2: Navegación Rápida */}
-          <div className="cns-footer-column">
-            <h3 className="cns-footer-heading">{t('footer.navigation.title')}</h3>
-            <ul className="cns-footer-links">
-              <li>
-                <a href="/" className="cns-footer-link">
-                  {t('footer.navigation.home')}
-                </a>
-              </li>
-              {marcas.map(marca => (
-                <li key={marca.id}>
-                  <a href={`/marca/${marca.slug}`} className="cns-footer-link">
-                    {marca.nombre?.toUpperCase()}
+          {/* Navegación */}
+          <nav className="ft-col ft-col--nav" aria-label="Navegación del pie">
+            <h3 className="ft-h">{t('footer.navigation.title')}</h3>
+            <ul className="ft-links">
+              {marcas.map((m) => (
+                <li key={m.id}><Link to={`/marca/${m.slug}`}>{m.nombre}<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+              ))}
+              <li><Link to="/#financiacion">Financiación<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+              <li><Link to="/#usados">Cotizá tu usado<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+            </ul>
+          </nav>
+
+          {/* Contacto */}
+          <div className="ft-col ft-col--contacto">
+            <h3 className="ft-h">{t('footer.contact.title')}</h3>
+            <ul className="ft-contacto">
+              {CONTACTO.map(({ Icon, etiqueta, valor, href, track, externo, clase }) => (
+                <li key={valor}>
+                  <a
+                    href={href}
+                    className={clase}
+                    {...(externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    onClick={() => trackContacto(track, 'footer')}
+                  >
+                    <span className="ft-c-ico" aria-hidden="true"><Icon size={16} strokeWidth={1.9} /></span>
+                    <span className="ft-c-txt"><small>{etiqueta}</small>{valor}</span>
                   </a>
                 </li>
               ))}
-                {/* <li>
-                  <a href="#contacto" className="cns-footer-link">
-                    {t('footer.navigation.contact')}
-                  </a>
-                </li> */}
             </ul>
           </div>
 
-          {/* COLUMNA 3: Contacto */}
-          <div className="cns-footer-column">
-            <h3 className="cns-footer-heading">{t('footer.contact.title')}</h3>
-            
-            <div className="cns-footer-contact-list">
-              {/* Teléfono */}
-              <a 
-                href="tel:02914517000"
-                onClick={() => trackContacto('telefono', 'footer')}
-                className="cns-footer-contact-item group"
-              >
-                <Phone className="cns-footer-icon group-hover:text-white" size={18} />
-                <span className="text-gray-400 text-sm font-medium transition-colors">
-                  0291-4517000
-                </span>
-              </a>
-
-              {/* Whatsapp */}
-              <a 
-                href="https://wa.me/5492914277849"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackContacto('whatsapp', 'footer')}
-                className="cns-footer-contact-item group"
-              >
-                <MessageCircle className="cns-footer-icon group-hover:text-white" size={18} />
-                <span className="text-gray-400 text-sm font-medium transition-colors">
-                  291-4277849
-                </span>
-              </a>
-
-              {/* Dirección - ahora es un enlace a Google Maps */}
-              <a
-                href="https://www.google.com/maps/search/?api=1&query=Alvarado+802,+Bahía+Blanca,+B8000"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cns-footer-contact-item group"
-                aria-label={t('footer.contact.viewLocation')}
-              >
-                <MapPin className="cns-footer-icon group-hover:text-white" size={18} />
-                <div className="text-left">
-                  <p className="text-gray-400 text-sm font-medium">Alvarado 802</p>
-                  <p className="text-gray-400 text-sm font-medium">Bahía Blanca, B8000</p>
+          {/* Horario */}
+          <div className="ft-col ft-col--horas">
+            <h3 className="ft-h">{t('footer.hours.title')}</h3>
+            <dl className="ft-horas">
+              {horarios.map(([d, h], i) => (
+                <div key={d} className={`${i === hoy ? 'es-hoy' : ''} ${i === 2 ? 'es-cerrado' : ''}`.trim() || undefined}>
+                  <dt>{d}{i === hoy && <span className="ft-hoy">Hoy</span>}</dt>
+                  <dd>{h}</dd>
                 </div>
-              </a>
-            </div>
-          </div>
-
-          {/* COLUMNA 4: Horarios */}
-          <div className="cns-footer-column">
-            <h3 className="cns-footer-heading">{t('footer.hours.title')}</h3>
-            <div className="space-y-3">
-              <div>
-                <p className="text-gray-400 text-sm font-medium mb-1">{t('footer.hours.weekdays')}</p>
-                <p className="text-gray-500 text-sm">9:00 - 18:00</p>
-              </div>
-              <div>
-                <p className="text-gray-400 text-sm font-medium mb-1">{t('footer.hours.saturday')}</p>
-                <p className="text-gray-500 text-sm">9:00 - 13:00</p>
-              </div>
-              <div>
-                <p className="text-gray-400 text-sm font-medium mb-1">{t('footer.hours.sunday')}</p>
-                <p className="text-gray-500 text-sm">{t('footer.hours.closed')}</p>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
         </div>
 
-        {/* Copyright / Bottom Bar Premium */}
-        <div className="cns-footer-bottom">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            {/* Copyright text removed as per request */}
-          </div>
+        <div className="ft-pie">
+          <span>© {new Date().getFullYear()} Aumacar S.R.L. · Concesionario oficial Subaru y Suzuki</span>
+          <span>Bahía Blanca, Buenos Aires · Argentina</span>
         </div>
       </div>
     </footer>

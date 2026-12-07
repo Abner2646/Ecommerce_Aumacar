@@ -1,443 +1,408 @@
 // /src/pages/public/Home.jsx
-import React, { useEffect, useState, useRef } from 'react';
+//
+// Home rediseñada desde cero con la estética de Autoelevadores DG (skill "estetica-dg-vmax"):
+// página blanca y corporativa, interrumpida por bloques oscuros cinematográficos, y un único
+// acento caliente (degradado naranja → rojo) en kickers, remates de títulos y CTA principales.
+//
+// Mismas secciones y misma información que antes:
+//   1. Hero (video)            2. Cinta en movimiento
+//   3. Selecciona tu marca     4. Clientes cerca de ti
+//   5. Por qué elegirnos
+// + secciones comerciales en components/public/HomeSecciones.jsx (destacados, financiación,
+//   usados, postventa, FAQ, ubicación).
+// Estilos: styles/pages/homeDG.css (prefijo dg-).
+
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ArrowRight, Phone, ShieldCheck, Banknote, Wrench } from 'lucide-react';
 import { marcasApi } from '../../api/marcas.api';
-import { ArrowRight, Phone, MessageCircle, MapPin, Mail, Users } from 'lucide-react';
 import ClientesCercanos from '../../components/public/ClientesCercanos';
+import IntroAumacar from '../../components/public/IntroAumacar';
+import WhatsAppBurbuja from '../../components/public/WhatsAppBurbuja';
+import RedesHistorias from '../../components/public/RedesHistorias';
+import {
+  useDestacados, Destacados, Financiacion, Ubicacion,
+} from '../../components/public/HomeSecciones';
+import PlanCanje from '../../components/public/PlanCanje';
 import { trackContacto } from '../../services/analytics';
+import { scrollSuaveA } from '../../utils/scrollSuave';
+import '../../styles/pages/homeDG.css';
+import '../../styles/pages/anchoSecciones.css'; // mismo ancho que la sección de marcas
 
-// Importamos los estilos de las plantillas para tener las fuentes disponibles
-import '../../styles/pages/plantilla1.css';
-import '../../styles/pages/plantilla2.css';
-import '../../styles/pages/plantilla3.css';
+// Calidad alta a propósito: con q_auto Cloudinary lo recomprimía a ~0,8 Mbps y
+// se veía borroso. q_90 queda casi igual al original (1080p, ~3,7 Mbps) y sale
+// en un formato que reproducen todos los navegadores (el original es HEVC y
+// Chrome en Windows / Firefox muchas veces no lo reproducen). No bajar.
+const HERO_VIDEO = 'https://res.cloudinary.com/domckqidv/video/upload/f_auto,q_90/v1776660215/Video_portada_Aumacar_bhteea.mp4';
+// Primer cuadro del video: se ve siempre detrás mientras el video carga
+const HERO_POSTER = 'https://res.cloudinary.com/domckqidv/video/upload/so_0,w_1920,f_jpg/v1776660215/Video_portada_Aumacar_bhteea.jpg';
+const WHATSAPP_URL = 'https://wa.me/5492914277849';
+const TELEFONO_URL = 'tel:+542914277849'; // mismo número que "Llamar" en la navbar
+const WHATSAPP_QUIERO_COMPRAR = `${WHATSAPP_URL}?text=${encodeURIComponent('Hola Aumacar! Quiero comprar un auto.')}`;
+// Celular/tablet: pantalla táctil sin mouse (o un navegador móvil)
+const esCelular = () =>
+  window.matchMedia('(hover: none) and (pointer: coarse)').matches ||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-const heroVideo = 'https://res.cloudinary.com/domckqidv/video/upload/f_auto,q_auto/v1776660215/Video_portada_Aumacar_bhteea.mp4';
-// Imagen estática del primer frame — siempre visible detrás del video mientras carga
-const heroPoster = 'https://res.cloudinary.com/domckqidv/video/upload/so_0,w_1920,f_jpg/v1776660215/Video_portada_Aumacar_bhteea.jpg';
+// La intro se muestra una vez por carga de página (no al volver a la home desde otra ruta)
+let introPlayed = false; // intro del logo activada (poner true para ocultarla)
 
-// Scroll suave y lento a una posición Y
-function smoothScrollTo(targetY, duration = 1200) {
-  const startY = window.pageYOffset;
-  const distance = targetY - startY;
-  let startTime = null;
-  function step(currentTime) {
-    if (!startTime) startTime = currentTime;
-    const timeElapsed = currentTime - startTime;
-    const progress = Math.min(timeElapsed / duration, 1);
-    window.scrollTo(0, startY + distance * progress);
-    if (progress < 1) {
-      window.requestAnimationFrame(step);
-    }
-  }
-  window.requestAnimationFrame(step);
+// La intro tiene que verse SIEMPRE sobre el hero. Si el navegador restaura la
+// posición de scroll al recargar (modo "auto"), puede hacerlo después de que la
+// intro arrancó y dejarla encima de otra sección. Lo apagamos: la web ya maneja
+// el scroll al cambiar de página (SmoothScroll) y los #anclas (abajo, en Home).
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
 }
 
-// Componente para renderizar las marcas dinámicamente
-function BrandCards() {
-  const { t } = useTranslation();
-  const [marcas, setMarcas] = useState([]);
-  
+// Parte un título en dos: el comienzo en grafito y el remate (últimas palabras) en degradado
+const partirTitulo = (texto, palabrasRemate = 1) => {
+  const palabras = (texto || '').trim().split(/\s+/);
+  const corte = Math.max(palabras.length - palabrasRemate, 0);
+  return [palabras.slice(0, corte).join(' '), palabras.slice(corte).join(' ')];
+};
+
+// Scroll animado hasta un elemento, dejando lugar a la navbar fija (utils/scrollSuave.js)
+const irA = (id, offset = 90) => scrollSuaveA(id, offset);
+// "Ver modelos": la sección de marcas tiene mucho aire arriba, así que se baja también ese aire para que
+// "Nuestras marcas" quede justo bajo la barra y las tarjetas se vean casi enteras. Se apunta a la sección y
+// no al título porque el título todavía está corrido 75 px por la animación de aparición.
+const irAMarcas = () => {
+  const seccion = document.getElementById('marcas');
+  const aire = seccion ? parseFloat(getComputedStyle(seccion).paddingTop) || 0 : 0;
+  irA('marcas', 110 - aire);
+};
+
+// Aparición al entrar en pantalla (como el Reveal de DG): sube 75px y se funde, una sola vez
+// Las tarjetas que llegan después desde la API (marcas) también se observan.
+const useReveal = () => {
   useEffect(() => {
-    marcasApi.getAll().then(res => {
-      setMarcas(res.marcas || []);
-    });
+    const raiz = document.querySelector('.dg-home');
+    if (!raiz) return undefined;
+    if (!('IntersectionObserver' in window)) {
+      raiz.querySelectorAll('.dg-reveal').forEach((el) => el.classList.add('dg-reveal--visible'));
+      return undefined;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('dg-reveal--visible');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -60px 0px' });
+    // observe() sobre un elemento ya observado no hace nada: se puede llamar de nuevo sin riesgo
+    const observar = () => raiz
+      .querySelectorAll('.dg-reveal:not(.dg-reveal--visible)')
+      .forEach((el) => io.observe(el));
+    observar();
+    const mo = new MutationObserver(observar);
+    mo.observe(raiz, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
+};
+
+// Encabezado de sección: kicker rojo + título partido con remate en degradado + bajada
+function SectionHeader({ kicker, titulo, remate = 1, bajada, dark = false }) {
+  const [a, b] = partirTitulo(titulo, remate);
+  return (
+    <div className={`dg-head dg-reveal ${dark ? 'dg-head--dark' : ''}`}>
+      {kicker && <span className="dg-kicker">{kicker}</span>}
+      <h2 className="dg-h2">
+        {a} {a && <br className="dg-br-mobile" />}
+        <span className="dg-accent-text">{b}</span>
+      </h2>
+      {bajada && <p className="dg-sub">{bajada}</p>}
+    </div>
+  );
+}
+
+/* ─────────────────────────── 1. Hero ─────────────────────────── */
+function Hero() {
+  const { t } = useTranslation();
+  const videoRef = useRef(null);
+  const [titulo1, titulo2] = partirTitulo(t('home.hero.title'));
+
+  // Video: arranca invisible (evita el cuadro negro) y aparece con fundido cuando tiene imagen
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    // Durante la intro el video queda en pausa: así el velo no tiene que
+    // desenfocar un video en movimiento en cada frame (tirones/parpadeo).
+    // La intro lo reanuda al desmontarse.
+    const enIntro = () => ['intro-activa', 'intro-nav', 'intro-nav-in', 'intro-hero']
+      .some((c) => document.body.classList.contains(c));
+    const mostrar = () => {
+      video.style.opacity = '1';
+      if (!enIntro() && video.paused) video.play().catch(() => {});
+    };
+    video.addEventListener('canplay', mostrar);
+    if (video.readyState >= 3) mostrar();
+    else if (!enIntro()) video.play().catch(() => {});
+    return () => video.removeEventListener('canplay', mostrar);
   }, []);
 
-  return marcas.map(marca => (
-    <a
-      key={marca.id}
-      href={`/marca/${marca.slug}`}
-      className={`lnd-brand-card w-full max-w-[95vw] h-[100px] md:max-w-[700px] md:min-h-[400px] md:aspect-[16/7] mx-auto group plantilla${marca.plantilla || 1}-root`}
-      onMouseEnter={e => {
-        const video = e.currentTarget.querySelector('.brand-video');
-        const img = e.currentTarget.querySelector('.brand-img');
-        if (video) {
-          video.style.display = 'block';
-          video.play();
-          video.style.transform = 'scale(1.08)';
-          video.style.transition = 'transform 0.5s cubic-bezier(0.4,0,0.2,1)';
-        }
-        if (img) {
-          img.style.display = 'none';
-        }
-      }}
-      onMouseLeave={e => {
-        const video = e.currentTarget.querySelector('.brand-video');
-        const img = e.currentTarget.querySelector('.brand-img');
-        if (video) {
-          video.pause();
-          video.currentTime = 0;
-          video.style.display = 'none';
-          video.style.transform = 'scale(1)';
-        }
-        if (img) {
-          img.style.display = 'block';
-        }
-      }}
-    >
-      <div className="absolute inset-0 overflow-hidden rounded-2xl">
-        <img
-          src={marca.fotoPresentacion}
-          alt={marca.nombre}
-          className="w-full h-full object-cover brand-img"
-          style={{ filter: 'saturate(1.1)', display: 'block', position: 'absolute', inset: 0, transition: 'transform 0.5s cubic-bezier(0.4,0,0.2,1)' }}
-        />
-        {marca.videoPresentacion && (
-          <video
-            className="w-full h-full object-cover brand-video"
-            style={{ filter: 'saturate(1.1)', position: 'absolute', inset: 0, display: 'none', transition: 'transform 0.5s cubic-bezier(0.4,0,0.2,1)' }}
-            src={marca.videoPresentacion}
-            muted
-            playsInline
-            loop
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/60 to-gray-900/20"></div>
-      </div>
-      <div className="relative z-10 h-full flex flex-col justify-end p-3 md:p-12">
-        <h3 className="text-2xl md:text-5xl font-bold text-white mb-2 md:mb-4">
-          {marca.nombre?.toUpperCase()}
-        </h3>
-        <p className="text-sm md:text-xl text-white/90 mb-4 md:mb-8 leading-relaxed line-clamp-2">
-          {marca.descripcion}
-        </p>
-        <div className="flex flex-row items-center gap-1 md:gap-2 text-white font-semibold">
-          <span className="text-base md:text-lg">{t('home.brands.btnExploreModels')}</span>
-          <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-          </svg>
+
+  return (
+    <section className="dg-hero" aria-label="Portada">
+      <div className="dg-hero-sticky">
+        <div className="dg-hero-media" aria-hidden="true">
+          <img src={HERO_POSTER} alt="" className="dg-hero-img" />
+          <video ref={videoRef} src={HERO_VIDEO} className="dg-hero-img dg-hero-video" autoPlay muted playsInline loop />
+        </div>
+        <div className="dg-hero-veil" aria-hidden="true"></div>
+        <div className="dg-hero-scrim" aria-hidden="true"></div>
+
+        {/* hero-intro-content: lo usa la intro (styles/intro.css) para que el texto espere */}
+        <div className="dg-container dg-hero-content hero-intro-content">
+          <div className="dg-hero-text">
+            <p className="dg-hero-eyebrow">
+              <span className="dg-hero-eyebrow-line" aria-hidden="true"></span>
+              Concesionario oficial
+              <span className="dg-hero-eyebrow-marcas">Subaru <i aria-hidden="true">/</i> Suzuki</span>
+            </p>
+            <h1 className="dg-hero-title">
+              {titulo1 && (
+                <>
+                  <span className="dg-hero-title-line">{titulo1}</span>
+                  <br />
+                </>
+              )}
+              <span className="dg-accent-text dg-hero-title-line dg-hero-title-line--2">{titulo2}</span>
+            </h1>
+            <p className="dg-hero-sub">{t('home.hero.subtitle')}</p>
+            <div className="dg-actions">
+              <button type="button" className="dg-btn dg-btn--gradient dg-hero-cta dg-hero-cta--solo" onClick={irAMarcas}>
+                {t('home.hero.btnExploreBrands')}
+              </button>
+              {/* En el celular abre el marcador para llamar; en la PC abre WhatsApp con "Quiero comprar" */}
+              <a
+                href={TELEFONO_URL}
+                className="dg-btn dg-btn--glass dg-hero-cta dg-hero-cta--wa"
+                onClick={(e) => {
+                  if (esCelular()) { trackContacto('telefono', 'home_hero'); return; }
+                  e.preventDefault();
+                  trackContacto('whatsapp', 'home_hero');
+                  window.open(WHATSAPP_QUIERO_COMPRAR, '_blank', 'noopener,noreferrer');
+                }}
+              >
+                <span className="dg-hero-cta-ico" aria-hidden="true">
+                  <Phone size={15} strokeWidth={2.2} />
+                </span>
+                Quiero comprar
+              </a>
+            </div>
+          </div>
         </div>
       </div>
-    </a>
-  ));
+    </section>
+  );
 }
 
-const Home = () => {
+/* ─────────────────────── 2. Selecciona tu marca ─────────────────────── */
+function Marcas() {
   const { t } = useTranslation();
-  const contactoRef = useRef(null);
-  const videoRef = useRef(null);
-  const videoVisible = useRef(false);
+  const [marcas, setMarcas] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [activa, setActiva] = useState(0); // "Telón": la marca abierta (desktop)
 
-  // Handler para scroll desde la navbar
   useEffect(() => {
-    const handler = () => {
-      if (contactoRef.current) {
-        const y = contactoRef.current.getBoundingClientRect().top + window.pageYOffset + 70;
-        window.scrollTo({ top: y, behavior: 'smooth' });
-      }
+    let vivo = true;
+    let timer = null;
+    const cargar = (intento = 0) => {
+      marcasApi.getAll()
+        .then((res) => {
+          if (!vivo) return;
+          setMarcas(res.marcas || []);
+          setCargando(false);
+        })
+        .catch((err) => {
+          console.error('Error al obtener marcas:', err);
+          if (!vivo) return;
+          if (intento < 3) {
+            timer = setTimeout(() => cargar(intento + 1), 800 * (intento + 1));
+          } else {
+            setCargando(false);
+          }
+        });
     };
+    cargar();
+    return () => {
+      vivo = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // El video de la marca se reproduce al pasar el mouse (si tiene)
+  const play = (e) => {
+    const v = e.currentTarget.querySelector('video');
+    if (v) { v.style.opacity = '1'; v.play().catch(() => {}); }
+  };
+  const stop = (e) => {
+    const v = e.currentTarget.querySelector('video');
+    if (v) { v.pause(); v.currentTime = 0; v.style.opacity = '0'; }
+  };
+
+  return (
+    // "Telón" (fondo oscuro): en desktop una marca está abierta, grande y a color, y la
+    // otra queda angosta en blanco y negro; al pasar el mouse se intercambian.
+    <section id="marcas" className="dg-section dg-marcas-noche">
+      <div className="dg-container">
+        <SectionHeader kicker="Nuestras marcas" titulo={t('home.brands.title')} />
+        <div className="dg-brand-grid dg-brand-color dg-brand-telon">
+          {cargando && marcas.length === 0 && Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="dg-photo-card dg-photo-card--skeleton" aria-hidden="true" />
+          ))}
+          {marcas.map((marca, i) => {
+            const slug = (marca.slug || '').toLowerCase();
+            const marcaClase = slug.includes('subaru')
+              ? 'dg-photo-card--subaru'
+              : slug.includes('suzuki')
+                ? 'dg-photo-card--suzuki'
+                : '';
+
+            return (
+              <Link
+                key={marca.id}
+                to={`/marca/${marca.slug}`}
+                className={`dg-photo-card ${marcaClase} dg-reveal`}
+                // atributo y no clase: React no tiene que pisar dg-reveal--visible (lo agrega el observer)
+                data-activa={i === activa ? 'si' : 'no'}
+                onMouseEnter={(e) => { setActiva(i); play(e); }}
+                onFocus={() => setActiva(i)}
+                onMouseLeave={stop}
+              >
+              {/* Marco: recorta foto/video con las esquinas redondeadas */}
+              <span className="dg-photo-card-marco" aria-hidden="true">
+                <img src={marca.fotoPresentacion} alt="" className="dg-photo-card-img" />
+                {marca.videoPresentacion && (
+                  <video src={marca.videoPresentacion} className="dg-photo-card-img dg-photo-card-video" muted playsInline loop preload="none" />
+                )}
+                <span className="dg-photo-card-veil"></span>
+              </span>
+              <span className="dg-photo-card-body">
+                {marca.logo && (
+                  <span className="dg-glass-icon" aria-hidden="true">
+                    <img src={marca.logo} alt="" />
+                  </span>
+                )}
+                <span className="dg-photo-card-title">{marca.nombre?.toUpperCase()}</span>
+                {marca.descripcion && <span className="dg-photo-card-text">{marca.descripcion}</span>}
+                <span className="dg-glass-pill">
+                  <span className="dg-glass-pill-fill" aria-hidden="true"></span>
+                  {t('home.brands.btnExploreModels')}
+                  <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
+                </span>
+              </span>
+            </Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────── 5. Por qué elegirnos ─────────────────────── */
+function Beneficios() {
+  const { t } = useTranslation();
+  const items = [
+    { Icon: ShieldCheck, titulo: t('home.features.warranty.title'), texto: t('home.features.warranty.description') },
+    { Icon: Banknote, titulo: t('home.features.financing.title'), texto: t('home.features.financing.description') },
+    { Icon: Wrench, titulo: t('home.features.service.title'), texto: t('home.features.service.description') },
+  ];
+  return (
+    <section className="dg-section dg-section--tight">
+      <div className="dg-container">
+        <SectionHeader
+          kicker={t('home.features.badge')}
+          titulo={t('home.features.title')}
+        />
+        {/* Una sola caja con tres columnas separadas por filetes, como las cifras de DG */}
+        <div className="dg-benefits dg-reveal">
+          {items.map(({ Icon, titulo, texto }) => (
+            <div key={titulo} className="dg-benefit">
+              <Icon className="dg-benefit-icon" strokeWidth={1.5} aria-hidden="true" />
+              <h3 className="dg-benefit-title">{titulo}</h3>
+              <span className="dg-benefit-rule" aria-hidden="true"></span>
+              <p className="dg-benefit-text">{texto}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Página ─────────────────────────── */
+const Home = () => {
+  const location = useLocation();
+  // La intro corre al cargar la página, o de nuevo si se toca el logo de la navbar
+  // (desde otra ruta llega con state.intro; en la home, con el evento 'aumacar:intro')
+  const [introDone, setIntroDone] = useState(() => introPlayed && !location.state?.intro);
+  const handleIntroDone = useCallback(() => {
+    introPlayed = true;
+    setIntroDone(true);
+  }, []);
+  useEffect(() => {
+    const repetir = () => setIntroDone(false);
+    window.addEventListener('aumacar:intro', repetir);
+    return () => window.removeEventListener('aumacar:intro', repetir);
+  }, []);
+
+  const { vehiculos: destacados, cargando: cargandoDestacados } = useDestacados();
+  useReveal();
+
+  // "Contacto" desde la navbar lleva a la sección de ubicación
+  useEffect(() => {
+    const handler = () => irA('ubicacion', 70);
     window.addEventListener('scrollToContacto', handler);
     return () => window.removeEventListener('scrollToContacto', handler);
   }, []);
 
-  // Lógica del video hero:
-  // - Arranca invisible para evitar el flash de un frame random en desktop
-  // - Se hace visible con fade solo cuando tiene frames listos para mostrar
-  // - Play manual como fallback para mobile donde autoplay puede fallar
+  // Llegada con hash desde la navbar en otra página (/#usados, /#financiacion, /#destacados):
+  // espera a que terminen la intro y la carga de destacados para que la posición sea la final
+  const { hash } = location;
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const showVideo = () => {
-      if (videoVisible.current) return;
-      videoVisible.current = true;
-      video.style.opacity = '1';
-    };
-
-    const handleCanPlay = () => {
-      // Si el video ya arrancó desde el inicio (no necesita seek), lo mostramos directo
-      showVideo();
-      if (video.paused) {
-        video.play().catch(() => {
-          // Si el autoplay falla en mobile, el poster ya es visible — ok
-        });
-      }
-    };
-
-    video.addEventListener('canplay', handleCanPlay);
-
-    // Si el video ya estaba en caché, canplay no vuelve a dispararse
-    if (video.readyState >= 3) {
-      handleCanPlay();
-    } else {
-      // Intento anticipado para mobile
-      video.play().catch(() => {});
-    }
-
-    return () => {
-      video.removeEventListener('canplay', handleCanPlay);
-    };
-  }, []);
+    const id = hash.replace('#', '');
+    if (!id || !introDone || cargandoDestacados) return undefined;
+    const timer = setTimeout(() => irA(id), 150);
+    return () => clearTimeout(timer);
+  }, [hash, introDone, cargandoDestacados]);
 
   return (
-    <main className="min-h-screen bg-white">
-      {/* Hero Section Premium */}
-      <section className="relative flex items-center justify-center bg-gray-900 hero-section-fix" style={{ minHeight: '100svh' }}>
-        <div className="absolute inset-0 overflow-hidden">
-
-          {/*
-            Imagen de fondo SIEMPRE visible — elimina el negro y el frame random mientras el video carga.
-            El video arranca con opacity 0 y hace fade in cuando tiene frames listos.
-          */}
-          <img
-            src={heroPoster}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover brightness-[.8] contrast-[1.1] mobile-poster-fix"
-          />
-
-          <video
-            ref={videoRef}
-            src={heroVideo}
-            autoPlay
-            muted
-            playsInline
-            loop
-            style={{ opacity: 0, transition: 'opacity 0.4s ease' }}
-            className="absolute inset-0 w-full h-full object-cover object-center block brightness-[.8] contrast-[1.1] mobile-video-fix"
-          />
-
-          <div className="cns-hero-overlay pointer-events-none z-10"></div>
-
-          <style>{`
-            @media (max-width: 768px) {
-              .hero-section-fix {
-                min-height: 720px !important;
-                height: 720px !important;
-              }
-              .mobile-video-fix {
-                object-position: center 40%!important;
-                transform: scale(0.97) scaleY(1.10);
-                height: 720px !important;
-              }
-              .mobile-poster-fix {
-                object-position: center 40%;
-                height: 720px !important;
-              }
-            }
-
-          `}</style>
-          <div className="cns-hero-overlay"></div>
-        </div>
-        
-        <div className="relative z-10 cns-container text-center px-4 md:px-8">
-          <span className="cns-pill-badge">{t('home.hero.badge')}</span>
-          <h1 className="text-[2.7rem] md:text-[3.6rem] font-bold text-white mb-6 text-balance leading-tight">
-            {t('home.hero.title')}
-          </h1>
-          <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-12 leading-relaxed">
-            {t('home.hero.subtitle')}
-          </p>
-          <div className="flex gap-3 justify-center flex-wrap mt-8">
-            <button
-              type="button"
-              className="flex items-center justify-center sm:justify-start w-[220px] sm:w-auto gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
-              onClick={() => {
-                const marcas = document.getElementById('marcas');
-                if (marcas) {
-                  const y = marcas.getBoundingClientRect().top + window.pageYOffset + 120;
-                  smoothScrollTo(y);
-                }
-              }}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6 group-hover:scale-130 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <div className="flex flex-col items-start">
-                <span className="text-sm font-medium">{t('home.hero.btnExploreBrands')}</span>
-              </div>
-            </button>
-            <a 
-              href="https://wa.me/5492914277849"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackContacto('whatsapp', 'home_hero')}
-              className="flex items-center justify-center sm:justify-start w-[220px] sm:w-auto gap-2 px-6 py-3 bg-[#2d2d2d] text-white rounded-lg border-2 border-white/20 hover:bg-[#3d3d3d] transition-all duration-300 text-base group"
-            >
-              <MessageCircle size={24} className="group-hover:scale-130 transition-transform" />
-              <div className="flex flex-col items-start">
-                <span className="text-sm font-medium">{t('home.hero.btnWhatsApp')}</span>
-                <span className="text-sm font-normal">{t('home.hero.btnWhatsAppSubtitle')}</span>
-              </div>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Brand Selection Section Premium */}
-      <section id="marcas" className="cns-section">
-        <div className="cns-container">
-          <h2 className="text-4xl md:text-5xl font-bold text-center text-gray-900 mb-16">
-            {t('home.brands.title')}
-          </h2>
-          <div className="lnd-brand-selector grid grid-cols-1 sm:grid-cols-2 gap-8">
-            <BrandCards />
-          </div>
-        </div>
-      </section>
-
+    <main className="dg-home">
+      {!introDone && <IntroAumacar onDone={handleIntroDone} />}
+      <Hero />
+      <Marcas />
+      <Destacados vehiculos={destacados} cargando={cargandoDestacados} />
+      <Financiacion />
       <ClientesCercanos />
+      <PlanCanje listo={introDone} />
+      <Beneficios />
+      <RedesHistorias vehiculos={destacados} />
+      {/* Preguntas frecuentes: oculta a pedido (el componente sigue en HomeSecciones.jsx) */}
+      {/* <Faq /> */}
+      <Ubicacion />
 
-      {/* Features Section Premium */}
-      <section className="cns-section bg-gradient-to-b from-white via-gray-50 to-white">
-        <div className="cns-container">
-          <div className="text-center mb-20">
-            <span className="cns-pill-badge cns-pill-badge--light mb-6">{t('home.features.badge')}</span>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-6">
-              {t('home.features.title')}
-            </h2>
-            <p className="text-lg md:text-xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-              {t('home.features.subtitle')}
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-5 lg:gap-10 max-w-6xl mx-auto">
-            <div className="cns-feature-card group text-center p-8 md:p-6 lg:p-8 xl:p-10">
-              <div className="cns-icon-container mx-auto mb-8">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 mb-5">
-                {t('home.features.warranty.title')}
-              </h3>
-              <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
-                {t('home.features.warranty.description')}
-              </p>
-            </div>
-
-            <div className="cns-feature-card group text-center p-8 md:p-6 lg:p-8 xl:p-10">
-              <div className="cns-icon-container mx-auto mb-8">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 mb-5">
-                {t('home.features.financing.title')}
-              </h3>
-              <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
-                {t('home.features.financing.description')}
-              </p>
-            </div>
-
-            <div className="cns-feature-card group text-center p-8 md:p-6 lg:p-8 xl:p-10">
-              <div className="cns-icon-container mx-auto mb-8">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 mb-5">
-                {t('home.features.service.title')}
-              </h3>
-              <p className="text-base lg:text-lg text-gray-600 leading-relaxed">
-                {t('home.features.service.description')}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section Premium */}
-      <section ref={contactoRef} id="contacto" className="relative cns-section min-h-[600px] md:min-h-[700px] flex items-center overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900"></div>
-
-        <div className="cns-container relative z-10">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-12 md:mb-16">
-              <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full">
-                <Users className="w-4 h-4 text-white" />
-                <span className="text-sm font-semibold text-white uppercase tracking-wider">
-                  {t('home.cta.badge')}
-                </span>
-              </div>
-
-              <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight">
-                {t('home.cta.title')}
-                <br/>
-                <span className="bg-gradient-to-r from-white via-gray-100 to-gray-300 bg-clip-text text-transparent">
-                  {t('home.cta.titleHighlight')}
-                </span>
-              </h2>
-
-              <p className="text-lg md:text-xl lg:text-2xl text-white/80 max-w-3xl mx-auto mb-12 leading-relaxed">
-                {t('home.cta.subtitle')}
-                <br className="hidden sm:block" />
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-                <button
-                  type="button"
-                  className="group inline-flex items-center gap-3 px-8 py-4 bg-white text-gray-900 rounded-xl font-bold text-lg hover:bg-gray-100 hover:scale-104 transition-all duration-300 shadow-xl hover:shadow-2xl w-full sm:w-auto justify-center"
-                  onClick={() => {
-                    const marcas = document.getElementById('marcas');
-                    if (marcas) {
-                      const y = marcas.getBoundingClientRect().top + window.pageYOffset + 120;
-                      window.scrollTo({ top: y, behavior: 'smooth' });
-                    }
-                  }}
-                >
-                  <span>{t('home.cta.btnExploreCatalog')}</span>
-                  <ArrowRight className="w-5 h-5 group-hover:scale-[2] transition-transform" />
-                </button>
-                <a 
-                  href="https://wa.me/5492914277849" 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackContacto('whatsapp', 'home_cta_telefono')}
-                  className="group inline-flex items-center gap-3 px-8 py-4 bg-transparent border-2 border-white text-white rounded-xl font-bold text-lg transition-all duration-300 w-full sm:w-auto justify-center hover:scale-104"
-                >
-                  <Phone className="w-5 h-5 group-hover:scale-150 transition-transform" />
-                  <span>(291) 427-7849</span>
-                </a>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto pt-12 border-t border-white/20">
-                <a 
-                  href="https://wa.me/5492914277849" 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackContacto('whatsapp', 'home_cta_whatsapp')}
-                  className="group flex items-center justify-center gap-3 p-6 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
-                >
-                  <MessageCircle className="w-6 h-6 text-white group-hover:scale-180 transition-transform" />
-                  <div className="text-left">
-                    <div className="text-sm text-white/60 font-medium">{t('home.hero.btnWhatsApp')}</div>
-                    <div className="text-white font-semibold">{t('home.cta.contactOptions.whatsapp')}</div>
-                  </div>
-                </a>
-
-                <a 
-                  href="https://www.google.com/maps?q=Alvarado+802,+B8000+Bah%C3%ADa+Blanca,+Provincia+de+Buenos+Aires" 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-center gap-3 p-6 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
-                >
-                  <MapPin className="w-6 h-6 text-white group-hover:scale-150 transition-transform" />
-                  <div className="text-left">
-                    <div className="text-sm text-white/60 font-medium">{t('home.cta.contactOptions.location')}</div>
-                    <div className="text-white font-semibold">{t('home.cta.contactOptions.locationName')}</div>
-                  </div>
-                </a>
-
-                <a 
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=ventasaumacar@gmail.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackContacto('email', 'home_cta_email')}
-                  className="group flex items-center justify-center gap-3 p-6 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all duration-300"
-                >
-                  <Mail className="w-6 h-6 text-white group-hover:scale-150 transition-transform" />
-                  <div className="text-left">
-                    <div className="text-sm text-white/60 font-medium">Email</div>
-                    <div className="text-white font-semibold">{t('home.cta.contactOptions.email')}</div>
-                  </div>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* WhatsApp flotante abajo a la derecha (como DG): aparece cuando termina la intro */}
+      {introDone && <WhatsAppBurbuja />}
+      {introDone && (
+        <a
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="dg-wa-float"
+          aria-label="Escribinos por WhatsApp"
+          onClick={() => trackContacto('whatsapp', 'home_flotante')}
+        >
+          <span className="dg-wa-ping" aria-hidden="true"></span>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2C2.2 6.5 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.1 0 12 0 5.5 0 .2 5.3.2 11.8c0 2.1.5 4.1 1.6 5.9L0 24l6.4-1.7c1.7.9 3.7 1.4 5.6 1.4 6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.1-3.4-8.3z" />
+          </svg>
+        </a>
+      )}
     </main>
   );
 };

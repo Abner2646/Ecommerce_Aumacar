@@ -5,46 +5,41 @@
    Prefijo: cns- (common/concesionario)
    ============================================================ */
 
-/* ----- Base ----- */
+/* ----- Base -----
+   Barra fija a todo el ancho que nos sigue (estética wepo.click): vidrio esmerilado
+   con un filete abajo. Cambia de tema según la sección que pasa por debajo
+   (data-tema lo calcula Navbar.jsx): "noche" oscura / "dia" clara, con fundido. */
 .cns-navbar {
-  position: absolute;
+  --nav-alto: 4.5rem;
+  --nav-tinta: #16191D;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-  padding: 1rem 0;
-  transition: 
-
-    padding 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  padding-top: env(safe-area-inset-top);
+  color: #FFFFFF;
+  transition: color 400ms ease;
 }
 
-/* Estado transparente (sobre hero) */
-.cns-navbar:not(.cns-navbar--scrolled) {
-  background-color: transparent;
-  color: var(--color-white);
+.cns-navbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(11, 13, 16, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 400ms ease, border-color 400ms ease;
+  pointer-events: none;
 }
 
-/* Estado sólido (scrolleado) */
-.cns-navbar--scrolled {
-  background: #ffffff00;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  color: var(--color-gray-800);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-}
+.cns-navbar[data-tema="dia"] { color: var(--nav-tinta); }
 
-/* Páginas con fondo claro (ej. /comprar): texto oscuro sin sombra */
-.cns-navbar.cns-navbar--light {
-  color: var(--color-gray-800);
-  box-shadow: none;
-  border-bottom: none;
-}
-
-.cns-navbar.cns-navbar--light .cns-navbar-link:hover,
-.cns-navbar.cns-navbar--light .cns-navbar-logo:hover {
-  color: var(--color-gray-500, #6b7280);
+.cns-navbar[data-tema="dia"]::before {
+  background: rgba(245, 246, 248, 0.84);
+  border-bottom-color: rgba(22, 25, 29, 0.08);
 }
 
 /* ----- Container ----- */
@@ -52,15 +47,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: var(--max-width-content, 1440px);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 94rem;
+  height: var(--nav-alto);
   margin: 0 auto;
-  padding: 0 var(--space-md);
+  padding: 0 1.5rem;
 }
 
-@media (min-width: 1024px) {
-  .cns-navbar-container {
-    padding: 0 var(--space-xl);
-  }
+@media (min-width: 768px) {
+  .cns-navbar-container { padding: 0 2.5rem; }
 }
 
 /* ----- Logo ----- */
@@ -72,9 +68,17 @@
   transition: color 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.cns-navbar-logo:hover {
-  color: #d1d5db; /* gray-300 */
+/* Hover del logo: no cambia de color, se agranda suave */
+.cns-navbar-logo {
+  color: inherit;
+  transform-origin: left center;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.cns-navbar-logo:hover { color: inherit; transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .cns-navbar-logo:hover { transform: none; } }
+.cns-navbar-logo-symbol--dark { display: none; }
+.cns-navbar[data-tema="dia"] .cns-navbar-logo-symbol--light { display: none; }
+.cns-navbar[data-tema="dia"] .cns-navbar-logo-symbol--dark { display: block; }
 
 .cns-navbar-logo-symbol {
   height: 32px;
@@ -137,13 +141,10 @@
     color 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.cns-navbar-link:hover {
-  color: #d1d5db; /* gray-300 */
-}
-
-.cns-navbar--scrolled .cns-navbar-link:hover {
-  color: #d1d5db; /* gray-300 */
-}
+.cns-navbar-link { opacity: 0.78; transition: color 300ms ease, opacity 300ms ease; }
+.cns-navbar-link:hover,
+.cns-navbar-link--active,
+.cns-navbar-link[aria-expanded="true"] { opacity: 1; color: inherit; }
 
 /* Underline para link activo */
 .cns-navbar-link::after {
@@ -152,17 +153,24 @@
   bottom: 0;
   left: 0.75rem;
   right: 0.75rem;
-  height: 2px;
+  /* Línea fina de 1px en su propia capa (will-change): la capa se alinea a píxeles enteros,
+     así no se ve más fina o más gruesa según dónde caiga */
+  height: 1px;
   background-color: currentColor;
   transform: scaleX(0);
-  transform-origin: left;
+  /* Al salir el mouse, la línea se retira hacia la derecha */
+  transform-origin: right;
+  will-change: transform;
+  backface-visibility: hidden;
   border-radius: 2px;
-  transition: transform 400ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: transform 450ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-.cns-navbar-link:hover::after {
+/* Al entrar, se dibuja desde la izquierda */
+.cns-navbar-link:hover::after,
+.cns-navbar-link:focus-visible::after {
   transform: scaleX(1);
-  opacity: 0.5;
+  transform-origin: left;
 }
 
 .cns-navbar-link--active::after {
@@ -535,8 +543,8 @@
 }
 
 /* En estado transparente, outline claro */
-.cns-navbar:not(.cns-navbar--scrolled) .cns-navbar-link:focus-visible,
-.cns-navbar:not(.cns-navbar--scrolled) .cns-navbar-hamburger:focus-visible {
+.cns-navbar:not([data-tema="dia"]) .cns-navbar-link:focus-visible,
+.cns-navbar:not([data-tema="dia"]) .cns-navbar-hamburger:focus-visible {
   outline-color: var(--color-white);
 }
 
@@ -661,3 +669,589 @@
   opacity: 1;
   padding-left: 1.5rem;
 }
+/* ============================================================
+   Tres zonas: marca · navegación · acción
+   ============================================================ */
+@media (min-width: 1024px) {
+  .cns-navbar-container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 1.5rem;
+  }
+
+  .cns-navbar-nav {
+    gap: 0.25rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cns-navbar-nav {
+    gap: 1rem;
+  }
+}
+
+.cns-navbar-nav .cns-navbar-link {
+  font-family: inherit;
+}
+
+/* ----- Acciones (derecha) ----- */
+.cns-navbar-actions {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+
+@media (min-width: 1024px) {
+  .cns-navbar-actions {
+    display: flex;
+  }
+}
+
+.cns-navbar-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0 1.2rem 0 0.38rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cns-navbar-btn:active { transform: scale(0.97); }
+
+.cns-navbar-btn:focus-visible {
+  outline: 2px solid #DC0000;
+  outline-offset: 3px;
+}
+
+/* Ícono dentro de su propio círculo */
+.cns-navbar-btn-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  transition:
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cns-navbar-btn-label { position: relative; }
+
+/* ── Visitar: degradado de marca con círculo blanco ── */
+.cns-navbar-btn--gradient {
+  background: linear-gradient(90deg, #EA5C03 0%, #FF1A1A 45%, #DC0000 100%);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 12px 26px -12px rgba(220, 0, 0, 0.7);
+}
+
+.cns-navbar-btn--gradient .cns-navbar-btn-ico {
+  background: #FFFFFF;
+  color: #DC0000;
+  box-shadow: 0 2px 6px rgba(120, 0, 0, 0.25);
+}
+
+/* Brillo que cruza el botón al pasar el mouse */
+.cns-navbar-btn--gradient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.32) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.cns-navbar-btn--gradient:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 16px 32px -12px rgba(220, 0, 0, 0.85);
+}
+
+.cns-navbar-btn--gradient:hover::after { transform: translateX(120%); }
+.cns-navbar-btn--gradient:hover .cns-navbar-btn-ico { transform: translateY(-1px) scale(1.06); }
+
+.cns-navbar-btn-arrow {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cns-navbar-btn:hover .cns-navbar-btn-arrow {
+  transform: translateX(3px);
+}
+
+/* ── Llamar: vidrio sobre el hero oscuro ── */
+.cns-navbar-btn--glass {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+}
+
+.cns-navbar-btn--glass .cns-navbar-btn-ico {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.cns-navbar-btn--glass:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
+}
+
+.cns-navbar-btn--glass:hover .cns-navbar-btn-ico {
+  background: #FFFFFF;
+  color: #16191D;
+  animation: cns-ring 600ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* El teléfono "suena" una vez al pasar el mouse */
+@keyframes cns-ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(12deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(5deg); }
+}
+
+/* Sobre fondo claro (scrolleado o páginas claras) */
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--glass {
+  border-color: rgba(22, 25, 29, 0.12);
+  background: #FFFFFF;
+  color: #16191D;
+  box-shadow: 0 1px 2px rgba(16, 20, 24, 0.06), 0 8px 20px -14px rgba(16, 20, 24, 0.35);
+}
+
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--glass .cns-navbar-btn-ico {
+  background: rgba(22, 25, 29, 0.06);
+  color: #16191D;
+}
+
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--glass:hover {
+  border-color: rgba(22, 25, 29, 0.24);
+  background: #FFFFFF;
+}
+
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--glass:hover .cns-navbar-btn-ico {
+  background: #16191D;
+  color: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cns-navbar-btn--gradient::after { display: none; }
+  .cns-navbar-btn--glass:hover .cns-navbar-btn-ico { animation: none; }
+}
+
+/* ----- Acciones en el menú mobile ----- */
+.cns-navbar-mobile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: var(--space-lg, 2rem);
+}
+
+.cns-navbar-mobile-actions .cns-navbar-btn {
+  width: 100%;
+  height: 3.25rem;
+  padding: 0 1.25rem 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.cns-navbar-mobile-actions .cns-navbar-btn-ico {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+.cns-navbar-btn--outline {
+  border-color: rgba(22, 25, 29, 0.14);
+  background: #FFFFFF;
+  color: #16191D;
+  box-shadow: 0 1px 2px rgba(16, 20, 24, 0.06);
+}
+
+.cns-navbar-btn--outline .cns-navbar-btn-ico {
+  background: rgba(22, 25, 29, 0.06);
+  color: #16191D;
+}
+
+/* ==================== MEGA MENÚ DE MARCAS ==================== */
+/* El panel se centra contra la barra entera, no contra el botón "Marcas" */
+.cns-navbar-container { position: relative; }
+.cns-navbar-nav .cns-navbar-dropdown { position: static; }
+
+.cns-mega {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 50%;
+  z-index: 60;
+  display: grid;
+  gap: 0;
+  width: min(74rem, calc(100% - 2rem));
+  padding: 0.75rem;
+  border: 1px solid rgba(16, 20, 24, 0.06);
+  border-radius: 1.75rem;
+  background: #FFFFFF;
+  box-shadow: 0 30px 70px -30px rgba(16, 20, 24, 0.45), 0 2px 6px rgba(16, 20, 24, 0.04);
+  color: #16191D;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -8px);
+  pointer-events: none;
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 280ms;
+}
+.cns-mega--open { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+/* Puente invisible entre el botón y el panel */
+.cns-mega::before { content: ''; position: absolute; left: 0; right: 0; top: -0.7rem; height: 0.7rem; }
+
+.cns-mega-col { min-width: 0; padding: 1.25rem 1.1rem 1.1rem; }
+.cns-mega-col + .cns-mega-col { border-left: 1px solid rgba(16, 20, 24, 0.07); }
+
+/* Encabezado de marca */
+.cns-mega-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin: 0 0.2rem 0.9rem; }
+.cns-mega-brandwrap { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.cns-mega-kicker {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  color: #DC0000; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.cns-mega-kicker::before { content: ''; width: 0.9rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #EA5C03, #DC0000); }
+.cns-mega-brand {
+  font-family: 'Sora', 'Poppins', system-ui, sans-serif; font-size: 1.5rem; font-weight: 800;
+  line-height: 1; letter-spacing: -0.03em; color: #16191D;
+}
+.cns-mega-all {
+  position: relative; padding-bottom: 2px; color: rgba(22, 25, 29, 0.6);
+  font-size: 0.75rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: color 200ms ease;
+}
+.cns-mega-all::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: right; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cns-mega-all:hover { color: #16191D; }
+.cns-mega-all:hover::after { transform: scaleX(1); transform-origin: left; }
+
+/* Tarjetas de modelo: foto con nombre y precio encima */
+.cns-mega-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.cns-mega-car {
+  position: relative; z-index: 1; display: block; overflow: hidden; aspect-ratio: 4 / 3.4; border-radius: 1rem;
+  background: #E9EBEF; color: #FFFFFF; text-decoration: none; isolation: isolate;
+  box-shadow: 0 1px 2px rgba(16, 20, 24, 0.06);
+  will-change: transform;
+  transition: box-shadow 650ms cubic-bezier(0.25, 0.8, 0.25, 1), transform 650ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.cns-mega-car::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 13, 16, 0) 40%, rgba(11, 13, 16, 0.82) 100%);
+}
+.cns-mega-car:hover { z-index: 3; transform: scale(1.035); box-shadow: 0 20px 38px -16px rgba(16, 20, 24, 0.52); }
+.cns-mega-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: transform 1000ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.cns-mega-img--vacia { background: linear-gradient(135deg, #2A2F36, #16191D); }
+.cns-mega-car:hover .cns-mega-img { transform: scale(1.04); }
+.cns-mega-info {
+  position: absolute; left: 0.85rem; right: 0.85rem; bottom: 0.75rem; z-index: 2;
+  display: flex; flex-direction: column; gap: 0.1rem; min-width: 0;
+}
+.cns-mega-name {
+  font-family: 'Sora', 'Poppins', system-ui, sans-serif; font-size: 1.05rem; font-weight: 700;
+  line-height: 1.15; letter-spacing: -0.02em; text-transform: capitalize;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cns-mega-price { color: rgba(255, 255, 255, 0.78); font-size: 0.72rem; font-weight: 500; white-space: nowrap; }
+.cns-mega-empty {
+  grid-column: 1 / -1; display: grid; place-items: center; min-height: 8rem; border-radius: 1rem;
+  border: 1px dashed rgba(16, 20, 24, 0.15); color: rgba(22, 25, 29, 0.65); font-size: 0.8125rem; font-weight: 600; text-decoration: none;
+}
+.cns-mega-empty:hover { color: #16191D; border-color: rgba(16, 20, 24, 0.35); }
+
+/* Tarjeta de asesoramiento: vista previa de una conversación de WhatsApp */
+.cns-mega-help {
+  display: flex; flex-direction: column; margin: 0.45rem; overflow: hidden;
+  border: 1px solid rgba(16, 20, 24, 0.08); border-radius: 1.25rem;
+  background-color: #EFEAE2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84' fill='none' stroke='%23B8AE9E' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.28'%3E%3Cpath d='M12 16a5 5 0 0 1 5-5h7a5 5 0 0 1 0 10h-4l-4 3v-3a5 5 0 0 1-4-5Z'/%3E%3Ccircle cx='56' cy='18' r='4.5'/%3E%3Cpath d='M56 15.5v5M53.5 18h5'/%3E%3Cpath d='M23 54h11l2-5h-15l2 5Zm1 0v2.5m9-2.5v2.5'/%3E%3Cpath d='M62 56l2.2 2.2 4.3-4.6'/%3E%3Cpath d='M40 34l1.2 2.4 2.6.4-1.9 1.8.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.8 2.6-.4Z'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 2px rgba(16, 20, 24, 0.06);
+  color: inherit; text-decoration: none; cursor: pointer;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.cns-mega-help:hover { border-color: rgba(37, 211, 102, 0.45); box-shadow: 0 14px 30px -18px rgba(7, 94, 84, 0.55); }
+.cns-mega-help-head {
+  display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.75rem;
+  background: #075E54; color: #FFFFFF; border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.cns-mega-help-avatar {
+  display: grid; place-items: center; flex: none; width: 1.95rem; height: 1.95rem; border-radius: 50%;
+  background: #101418; border: 1.5px solid rgba(255, 255, 255, 0.24);
+}
+.cns-mega-help-avatar img { width: 58%; height: 58%; object-fit: contain; }
+.cns-mega-help-who { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cns-mega-help-who strong {
+  display: inline-flex; align-items: center; gap: 0.28rem;
+  color: #FFFFFF; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.01em;
+}
+.cns-mega-help-verified { color: #25D366; flex: none; }
+.cns-mega-help-who span { display: inline-flex; align-items: center; gap: 0.28rem; color: rgba(255, 255, 255, 0.86); font-size: 0.64rem; font-weight: 500; }
+.cns-mega-help-who i { width: 0.38rem; height: 0.38rem; border-radius: 50%; background: #25D366; }
+.cns-mega-help-tools { display: inline-flex; align-items: center; gap: 0.45rem; color: rgba(255, 255, 255, 0.78); flex: none; }
+
+.cns-mega-help-chat { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 0.45rem; padding: 0.65rem 0.75rem; }
+.cns-mega-help-day {
+  align-self: center; padding: 0.12rem 0.55rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86); color: #54656F;
+  font-size: 0.5625rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.06);
+}
+.cns-mega-help-msg {
+  position: relative; max-width: 88%; margin: 0; padding: 0.36rem 0.55rem;
+  color: #111B21; font-size: 0.71rem; line-height: 1.38;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.1);
+}
+.cns-mega-help-msg--in { align-self: flex-start; border-radius: 0 0.6rem 0.6rem 0.6rem; background: #FFFFFF; }
+.cns-mega-help-msg--in::before {
+  content: ''; position: absolute; top: 0; left: -6px; width: 7px; height: 9px;
+  background: #FFFFFF; clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.cns-mega-help-msg--out { align-self: flex-end; border-radius: 0.6rem 0 0.6rem 0.6rem; background: #D9FDD3; }
+.cns-mega-help-msg--out::before {
+  content: ''; position: absolute; top: 0; right: -6px; width: 7px; height: 9px;
+  background: #D9FDD3; clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.cns-mega-help-msg b { font-weight: 700; }
+.cns-mega-help-meta {
+  display: inline-flex; align-items: center; gap: 0.16rem; float: right;
+  margin: 0.22rem 0 -0.08rem 0.45rem; color: rgba(17, 27, 33, 0.5);
+  font-size: 0.5625rem; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.cns-mega-help-ticks { color: #53BDEB; flex: none; }
+
+.cns-mega-help-input {
+  display: flex; align-items: center; gap: 0.38rem; margin: 0 0.5rem 0.5rem;
+  text-decoration: none;
+}
+.cns-mega-help-field {
+  display: flex; align-items: center; gap: 0.42rem; flex: 1; min-width: 0;
+  padding: 0.4rem 0.7rem; border-radius: 999px; background: #FFFFFF; color: #667781; font-size: 0.73rem;
+  box-shadow: 0 1px 1px rgba(11, 20, 26, 0.08);
+  transition: box-shadow 200ms ease;
+}
+.cns-mega-help-send {
+  display: grid; place-items: center; flex: none; width: 1.95rem; height: 1.95rem; border-radius: 50%;
+  background: #00A884; color: #FFFFFF; box-shadow: 0 1px 2px rgba(11, 20, 26, 0.16);
+  transition: background 200ms ease, transform 200ms ease;
+}
+.cns-mega-help:hover .cns-mega-help-field { box-shadow: 0 6px 14px -8px rgba(16, 20, 24, 0.35); }
+.cns-mega-help:hover .cns-mega-help-send { background: #25D366; transform: scale(1.06); }
+/* Tipografía del chat: la de WhatsApp (Segoe UI / Helvetica), más legible y con
+   jerarquía clara: nombre firme, mensajes regulares, hora y estado chiquitos y grises */
+.cns-mega-help {
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Helvetica, "Lucida Grande", Arial, Ubuntu, sans-serif;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+.cns-mega-help-who strong { font-size: 0.875rem; font-weight: 700; letter-spacing: 0; }
+.cns-mega-help-who span { font-size: 0.6875rem; font-weight: 500; color: rgba(255, 255, 255, 0.82); }
+.cns-mega-help-day { font-size: 0.625rem; font-weight: 500; letter-spacing: 0.02em; }
+.cns-mega-help-msg { font-size: 0.78rem; font-weight: 500; /* apenas más gruesa */ line-height: 1.42; letter-spacing: 0; padding: 0.4rem 0.6rem 0.36rem; }
+.cns-mega-help-msg b { font-weight: 700; }
+.cns-mega-help-meta { font-size: 0.625rem; color: rgba(17, 27, 33, 0.45); }
+.cns-mega-help-field { font-size: 0.78rem; font-weight: 500; color: #8696A0; }
+.cns-mega a:focus-visible { outline: 2px solid #DC0000; outline-offset: 3px; }
+
+/* Entrada escalonada al abrir */
+.cns-mega-car, .cns-mega-help { opacity: 0; translate: 0 10px; }
+.cns-mega--open .cns-mega-car, .cns-mega--open .cns-mega-help {
+  opacity: 1; translate: 0 0;
+  transition: opacity 450ms ease calc(60ms * var(--i, 0) + 80ms), translate 550ms cubic-bezier(0.22, 1, 0.36, 1) calc(60ms * var(--i, 0) + 80ms),
+    box-shadow 650ms cubic-bezier(0.25, 0.8, 0.25, 1), transform 650ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Con las animaciones del sistema apagadas (Windows) igual se mantiene el agrandado suave del hover:
+     solo se saca la entrada escalonada */
+  .cns-mega, .cns-mega-help { transition: none !important; }
+  .cns-mega-car, .cns-mega--open .cns-mega-car {
+    transition: box-shadow 650ms cubic-bezier(0.25, 0.8, 0.25, 1), transform 650ms cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+  }
+  .cns-mega-car, .cns-mega-help { opacity: 1; translate: none; }
+}
+
+/* ============================================================
+   NAVBAR ISLA (como Panthera)
+   Arriba de todo: a lo ancho y transparente. Apenas se scrollea (.cns-navbar--isla, Navbar.jsx)
+   se encoge suavemente en una píldora de vidrio despegada del borde, con el tema día/noche.
+   El vidrio va en un pseudo-elemento del contenedor y no en el contenedor: un backdrop-filter
+   en un ancestro rompería el menú mobile, que es position: fixed y vive adentro.
+   ============================================================ */
+.cns-navbar {
+  --isla-curva: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Misma altura y separación del borde arriba y en isla: la barra no sube ni baja, solo cambia de ancho */
+  --nav-alto: 5rem;
+  padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+  transition: color 400ms ease;
+}
+
+/* La barra a lo ancho ya no lleva fondo: arriba es transparente y abajo el fondo es de la isla */
+.cns-navbar::before { opacity: 0; }
+
+.cns-navbar-container {
+  isolation: isolate;
+  transition: max-width 850ms var(--isla-curva), padding 850ms var(--isla-curva);
+}
+
+.cns-navbar-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background-color: transparent;
+  pointer-events: none;
+  transition:
+    border-radius 850ms var(--isla-curva),
+    background-color 700ms ease,
+    border-color 700ms ease,
+    box-shadow 700ms ease,
+    -webkit-backdrop-filter 700ms ease,
+    backdrop-filter 700ms ease;
+}
+
+/* Estado isla: solo se angosta (la altura y la posición no cambian) */
+.cns-navbar--isla .cns-navbar-container {
+  max-width: min(76rem, calc(100% - 2.5rem));
+  padding: 0 0.6rem 0 1.5rem;
+}
+
+.cns-navbar--isla .cns-navbar-container::before {
+  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background-color: rgba(11, 13, 16, 0.58);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.6);
+}
+
+.cns-navbar--isla[data-tema="dia"] .cns-navbar-container::before {
+  border-color: rgba(22, 25, 29, 0.08);
+  background-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 16px 36px -22px rgba(16, 20, 24, 0.35);
+}
+
+/* Celular: la isla más angosta y baja (como en Panthera, ~85 % del ancho) */
+@media (max-width: 1023px) {
+  .cns-navbar { --nav-alto: 4.75rem; }
+  .cns-navbar--isla .cns-navbar-container {
+    max-width: calc(100% - 1.75rem);
+    padding: 0 0.5rem 0 1.1rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .cns-navbar--isla .cns-navbar-container { max-width: 90%; }
+}
+
+/* Logo: símbolo un poco más chico y nombre un poco más grande (a pedido).
+   Proporción símbolo/nombre = 1 (22/22 px y 28,8/28,8 px): la intro (styles/intro.css)
+   usa la misma para que su logo aterrice justo encima de este. */
+.cns-navbar .cns-navbar-logo { gap: 0.55rem; }
+.cns-navbar .cns-navbar-logo-symbol { height: 22px; }
+.cns-navbar .cns-navbar-logo-text { font-size: 1.375rem; }
+/* Nombre centrado a la altura del símbolo: en minúsculas el texto "pesa" abajo,
+   lo subimos apenas (en em, así la intro, que usa la misma regla, coincide) */
+.cns-navbar .cns-navbar-logo-text { position: relative; top: -0.08em; line-height: 1; }
+
+@media (min-width: 1024px) {
+  .cns-navbar .cns-navbar-logo-symbol { height: 28.8px; }
+  .cns-navbar .cns-navbar-logo-text { font-size: 1.8rem; }
+}
+
+/* Botón "Visitar": solo blanco, negro y gris (sin color) */
+.cns-navbar-btn--gradient {
+  background: #FFFFFF;
+  color: #0B0D10;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08), 0 12px 26px -12px rgba(0, 0, 0, 0.55);
+}
+.cns-navbar-btn--gradient .cns-navbar-btn-ico { background: #0B0D10; color: #FFFFFF; box-shadow: none; }
+.cns-navbar-btn--gradient::after { background: linear-gradient(105deg, transparent 30%, rgba(0, 0, 0, 0.08) 50%, transparent 70%); }
+.cns-navbar-btn--gradient:hover {
+  background: #E6E7E9;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08), 0 16px 32px -12px rgba(0, 0, 0, 0.6);
+}
+/* Con la isla clara (tema día) el botón blanco se perdería: va negro */
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--gradient { background: #0B0D10; color: #FFFFFF; }
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--gradient .cns-navbar-btn-ico { background: #FFFFFF; color: #0B0D10; }
+.cns-navbar[data-tema="dia"] .cns-navbar-btn--gradient:hover { background: #2A2D31; }
+
+/* Badge de ubicación (reemplaza a Llamar / Visitar en desktop) */
+.cns-navbar-ubicacion {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  height: 2.5rem; padding: 0 1rem 0 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  color: #FFFFFF; font-family: inherit; font-size: 0.78rem; font-weight: 500; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: border-color 300ms ease, background 300ms ease;
+}
+.cns-navbar-ubicacion:hover {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
+}
+.cns-navbar-ubicacion-ico {
+  display: grid; place-items: center; flex: none;
+  width: 1.85rem; height: 1.85rem; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
+  transition: background-color 300ms ease, color 300ms ease;
+}
+.cns-navbar-ubicacion:hover .cns-navbar-ubicacion-ico { background: #FFFFFF; color: #16191D; }
+.cns-navbar-ubicacion-txt { color: rgba(255, 255, 255, 0.75); }
+.cns-navbar-ubicacion-txt b { color: #FFFFFF; font-weight: 700; }
+.cns-navbar-ubicacion-txt i { margin: 0 0.2rem; font-style: normal; color: rgba(255, 255, 255, 0.4); }
+.cns-navbar-ubicacion:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+
+/* Isla clara (tema día) */
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion {
+  border-color: rgba(16, 20, 24, 0.14);
+  background: rgba(16, 20, 24, 0.04);
+  box-shadow: none; color: #16191D;
+}
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion:hover { background: rgba(16, 20, 24, 0.08); border-color: rgba(16, 20, 24, 0.26); }
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-ico { background: #16191D; color: #FFFFFF; }
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt { color: rgba(16, 20, 24, 0.65); }
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt b { color: #16191D; }
+.cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt i { color: rgba(16, 20, 24, 0.35); }

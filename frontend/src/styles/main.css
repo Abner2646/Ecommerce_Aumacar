@@ -64,3 +64,16 @@
     text-decoration: none;
   }
 }
+
+/* Scrollbar oculta en toda la web (Lenis maneja el scroll suave).
+   Evita además el salto de layout al bloquear/desbloquear el scroll en la intro. */
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
