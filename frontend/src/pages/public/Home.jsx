@@ -38,7 +38,7 @@ const HERO_VIDEO = 'https://res.cloudinary.com/domckqidv/video/upload/f_auto,q_9
 // Primer cuadro del video: se ve siempre detrás mientras el video carga
 const HERO_POSTER = 'https://res.cloudinary.com/domckqidv/video/upload/so_0,w_1920,f_jpg/v1776660215/Video_portada_Aumacar_bhteea.jpg';
 const WHATSAPP_URL = 'https://wa.me/5492914277849';
-const TELEFONO_URL = 'tel:+542914277849'; // mismo número que "Llamar" en la navbar
+const TELEFONO_URL = 'tel:+542914517000'; // fijo, el mismo que "Llamadas" en el footer
 const WHATSAPP_QUIERO_COMPRAR = `${WHATSAPP_URL}?text=${encodeURIComponent('Hola Aumacar! Quiero comprar un auto.')}`;
 // Celular/tablet: pantalla táctil sin mouse (o un navegador móvil)
 const esCelular = () =>

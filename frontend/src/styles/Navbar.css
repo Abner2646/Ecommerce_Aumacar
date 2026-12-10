@@ -305,11 +305,10 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  width: 40px;
-  
-  .cns-navbar-dropdown-item:hover {
-    color: #000;
-  }
+  /* 44 × 44: zona táctil cómoda (antes medía 40 × 16 y costaba acertarle con el dedo) */
+  width: 44px;
+  height: 44px;
+  margin-right: -2px; /* las rayitas quedan en el mismo lugar que con 40 px */
   cursor: pointer;
   gap: 5px;
 }
@@ -355,6 +354,10 @@
   z-index: -1;
   padding-top: 72px; /* Altura del navbar + padding */
   background-color: var(--color-white);
+  /* Celular acostado (pantalla baja): la lista no entra y tiene que poder scrollearse */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   opacity: 0;
   visibility: hidden;
   transform: none;
@@ -376,6 +379,49 @@
     display: none;
   }
 }
+
+/* Tipografía del sitio (la barra está fuera de .dg-home y heredaba la del sistema) */
+.cns-navbar-mobile { font-family: 'Poppins', system-ui, sans-serif; }
+.cns-navbar-mobile button { font-family: inherit; }
+
+/* Cabecera del menú: logo a la izquierda y X a la derecha, en la franja de arriba (72 px) */
+.cns-navbar-mobile-head {
+  /* fixed: si el menú se scrollea (celular acostado) la X de cerrar queda siempre a la vista */
+  position: fixed;
+  z-index: 2;
+  background: var(--color-white, #FFFFFF);
+  top: env(safe-area-inset-top);
+  left: 0;
+  right: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.75rem 0 1.5rem;
+}
+.cns-navbar-mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #16191D;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.cns-navbar-mobile-brand img { height: 20px; width: auto; }
+.cns-navbar-mobile-close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #16191D;
+  cursor: pointer;
+}
+.cns-navbar-mobile-close:active { background: rgba(22, 25, 29, 0.06); }
 
 .cns-navbar-mobile-content {
   display: flex;
@@ -1128,6 +1174,9 @@
 
 .cns-navbar-container {
   isolation: isolate;
+  /* Tope = ancho de la pantalla: si partiera de 94rem (1504 px), en el celular la píldora quedaba
+     medio segundo pegada a los bordes (menú cortado) y se encogía de golpe al final */
+  max-width: min(94rem, 100%);
   transition: max-width 850ms var(--isla-curva), padding 850ms var(--isla-curva);
 }
 

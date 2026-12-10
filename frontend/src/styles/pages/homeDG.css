@@ -674,6 +674,12 @@
 @media (min-width: 768px) {
   .dg-benefit { padding: 3rem 2.5rem; }
 }
+/* Tablet: las tres columnas son angostas; con menos aire a los costados el texto no queda en tiras */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dg-benefit { padding: 2.25rem 1.25rem; }
+  .dg-benefit-title { font-size: 1.3rem; }
+  .dg-benefit-text { font-size: 0.875rem; line-height: 1.6; }
+}
 
 .dg-benefit-icon {
   width: 1.75rem;
@@ -711,6 +717,41 @@
   color: var(--dg-muted);
   font-size: 0.9375rem;
   line-height: 1.7;
+}
+
+/* Celular y tablet: las tres tarjetas apiladas ocupaban casi tres pantallas, y en tablet las
+   tres columnas quedaban tan angostas que los títulos se partían en dos renglones. Una debajo
+   de otra en filas: ícono a la izquierda, título y texto a la derecha, sin el filete del medio. */
+@media (max-width: 1023px) {
+  .dg-benefits { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .dg-benefit {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: start;
+    padding: 1.4rem 1.25rem;
+    border-radius: 1.5rem;
+    text-align: left;
+  }
+  .dg-benefit-icon {
+    grid-row: span 2;
+    box-sizing: content-box;
+    width: 1.4rem;
+    height: 1.4rem;
+    padding: 0.7rem;
+    border-radius: 0.9rem;
+    background: rgba(22, 25, 29, 0.05);
+    color: var(--dg-primary);
+  }
+  .dg-benefit-title { margin: 0.1rem 0 0.35rem; font-size: 1.15rem; }
+  .dg-benefit-rule { display: none; }
+  .dg-benefit-text { max-width: 40rem; font-size: 0.875rem; line-height: 1.55; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dg-benefits { max-width: 44rem; margin: 0 auto; }
+  .dg-benefit { padding: 1.6rem 1.75rem; column-gap: 1.25rem; }
+  .dg-benefit-title { font-size: 1.3rem; }
+  .dg-benefit-text { font-size: 0.9375rem; }
 }
 
 /* ══════════════════════ 6. CONTACTO: bloque oscuro redondeado ══════════════════════ */
@@ -838,6 +879,9 @@
 /* ══════════════════════ Celular ══════════════════════ */
 @media (max-width: 639px) {
   .dg-br-mobile { display: inline; }
+  /* Títulos sin palabras sueltas en la última línea ("Clientes cerca de / ti") */
+  .dg-h2 { text-wrap: balance; }
+  .dg-sub, .dg-hero-sub, .dg-benefit-text { text-wrap: pretty; } /* sin una palabra sola al final ("ideal.") */
 
   .dg-head { margin-bottom: 2.5rem; }
 
@@ -902,6 +946,11 @@
 @media (max-width: 639px) {
   .dg-wa-float { right: 1rem; bottom: 1rem; width: 3.4rem; height: 3.4rem; }
   .dg-wa-float svg { width: 1.75rem; height: 1.75rem; }
+  /* El anillo crece menos: a 1.7 se salía del borde (1rem) y la página se podía arrastrar de costado */
+  .dg-wa-ping { animation-name: dg-wa-ping-movil; }
+}
+@keyframes dg-wa-ping-movil {
+  75%, 100% { transform: scale(1.5); opacity: 0; }
 }
 
 /* ══════════════════════ SECCIONES COMERCIALES (components/public/HomeSecciones.jsx) ══════════════════════ */
@@ -928,12 +977,12 @@
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-title { font-size: 1.5rem; }
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-version { font-size: 0.75rem; }
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-foot { margin-top: 0.7rem; padding-top: 0.65rem; }
-.dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-from { font-size: 0.5625rem; }
+.dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-from { font-size: 0.625rem; } /* 10 px: con 9 casi no se leía */
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-price { font-size: 1.05rem; }
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-cta { height: 1.55rem; padding: 0 0.55rem; font-size: 0.625rem; }
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-top { left: 0.65rem; right: 0.75rem; top: 0.65rem; }
 .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-badge { height: 1.6rem; padding: 0 0.6rem; font-size: 0.625rem; }
-.dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-brand { font-size: 0.5625rem; letter-spacing: 0.18em; }
+.dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-brand { font-size: 0.625rem; letter-spacing: 0.16em; }
 
 /* Tarjeta grande */
 .dg-cars-bento .dg-car-card--principal .dg-car-title { font-size: 2.25rem; }
@@ -960,6 +1009,20 @@
   .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-top { left: 0.85rem; right: 0.85rem; top: 0.85rem; }
   .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-badge { height: 1.75rem; padding: 0 0.7rem; font-size: 0.6875rem; }
   .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-brand { font-size: 0.625rem; letter-spacing: 0.22em; }
+}
+/* Celulares angostos: un poco menos de aire y precio más chico para que precio y botón entren juntos */
+@media (max-width: 479px) {
+  .dg-cars-bento .dg-car-card .dg-car-body,
+  .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-body { padding: 1.25rem; }
+  .dg-cars-bento .dg-car-card .dg-car-price,
+  .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-price { font-size: 1.35rem; }
+}
+/* 320–379 px: con 4/5 la tarjeta quedaba tan baja que el nombre y el precio tapaban el auto */
+@media (max-width: 379px) {
+  .dg-cars-bento .dg-car-card,
+  .dg-cars-bento .dg-car-card--principal { aspect-ratio: 3 / 4.4; }
+  .dg-cars-bento .dg-car-card .dg-car-title,
+  .dg-cars-bento .dg-car-card:not(.dg-car-card--principal) .dg-car-title { font-size: 1.9rem; }
 }
 /* Contador del carrusel ("01 — 07" + barra): solo en el celular */
 .dg-cars-contador { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; color: var(--dg-primary); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em; }
@@ -1055,7 +1118,10 @@
 .dg-car-body { position: relative; display: flex; flex-direction: column; padding: 1.5rem; color: #FFFFFF; }
 .dg-car-title { margin: 0; font-family: var(--dg-display); font-size: 1.75rem; font-weight: 300; line-height: 1.05; letter-spacing: -0.035em; color: #FFFFFF; }
 .dg-car-version { margin: 0.4rem 0 0; color: rgba(255, 255, 255, 0.85); font-size: 0.875rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dg-car-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+.dg-car-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.55rem 0.75rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.16); }
+/* Si precio + "Ver detalles" no entran en una línea (tarjetas angostas), el botón baja a la derecha en vez de cortarse */
+.dg-car-foot > span:first-child { min-width: 0; }
+.dg-car-foot .dg-car-cta { margin-left: auto; }
 .dg-car-from { display: block; color: rgba(255, 255, 255, 0.6); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.12em; }
 .dg-car-price { display: block; font-family: var(--dg-display); font-size: 1.25rem; font-weight: 700; color: #FFFFFF; }
 /* Botón redondo con flecha: al pasar el mouse la flecha gira hacia la derecha */
@@ -1271,6 +1337,12 @@
 .dg-hours dd { margin: 0; font-weight: 600; white-space: nowrap; }
 .dg-hours .es-hoy { background: #FFFFFF; box-shadow: 0 1px 3px rgba(22, 25, 29, 0.1); }
 .dg-hours .es-hoy dt { color: var(--dg-primary); font-weight: 600; }
+/* "Lunes a viernes" nunca se parte: si no entra con "Hoy", la etiqueta baja abajo del día */
+.dg-hours dt { flex-wrap: wrap; row-gap: 0.25rem; white-space: nowrap; }
+@media (max-width: 399px) {
+  .dg-hours { font-size: 0.8125rem; }
+  .dg-hours div { gap: 0.6rem; padding: 0.55rem 0.6rem; }
+}
 .dg-hours-hoy { padding: 0.1rem 0.5rem; border-radius: 999px; background: #E6F4EA; color: #137333; font-size: 0.6875rem; font-weight: 700; }
 /* Botones: "Cómo llegar" en el azul de Google Maps y "Llamar" con borde */
 .dg-map-btns { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; }
@@ -1397,7 +1469,11 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
 .dg-wa-chat button:focus-visible { outline: 2px solid #25D366; outline-offset: 2px; }
 
 @media (max-width: 639px) {
-  .dg-wa-chat { right: 1rem; bottom: 5.75rem; }
+  /* Celular: versión compacta (sin la fila para escribir) para no tapar media pantalla */
+  .dg-wa-chat { right: 1rem; bottom: 5.25rem; width: min(17.5rem, calc(100vw - 2rem)); border-radius: 1.1rem; }
+  .dg-wa-chat-input { display: none; }
+  .dg-wa-chat-body { padding: 0.5rem 0.55rem 0.6rem; }
+  .dg-wa-chat-close { padding: 0.5rem; margin: -0.2rem -0.2rem -0.2rem 0; } /* zona táctil más grande */
 }
 @media (prefers-reduced-motion: reduce) {
   .dg-wa-chat { transition: opacity 0.2s linear, visibility 0.2s; transform: none; }
@@ -1405,8 +1481,15 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
 
 /* ══════════════════════ SEGUINOS EN REDES (components/public/RedesHistorias.jsx) ══════════════════════
    Adaptado de la sección de redes de Panthera: círculos tipo historia + celular que las reproduce. */
+/* El halo difuminado del celular (.dg-redes-celu::before) sale 18 % a cada lado: en celulares
+   angostos pasaba el borde y la página se podía arrastrar de costado. clip no crea scroll. */
+.dg-redes { overflow-x: clip; }
+
 .dg-redes-panel {
   display: grid;
+  /* minmax(0, 1fr): con la columna "auto" la fila de 5 círculos ensanchaba la grilla y en
+     celulares angostos (360 px) toda la página se podía arrastrar de costado */
+  grid-template-columns: minmax(0, 1fr);
   gap: 3rem;
   align-items: center;
 }
@@ -1534,6 +1617,10 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
   position: relative;
   justify-self: center;
   width: min(18rem, 80vw);
+}
+/* Celular en horizontal: el celular (9:17) medía más que la pantalla; se limita al alto visible */
+@media (max-height: 540px) and (orientation: landscape) {
+  .dg-redes-celu { width: min(18rem, 80vw, calc(88svh * 9 / 17)); }
 }
 
 .dg-redes-celu::before {
@@ -1738,6 +1825,11 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
   line-height: 0.97;
 }
 
+/* Celulares muy angostos (320 px): con 2.8rem quedaba "Bienvenido / a / aumacar" */
+@media (max-width: 359px) {
+  .dg-hero .dg-hero-title { font-size: 2.35rem; }
+}
+
 .dg-hero .dg-hero-sub {
   max-width: 35rem;
   margin-bottom: 2.75rem;
@@ -1863,7 +1955,7 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
 .dg-hero-eyebrow-marcas { color: #FFFFFF; font-weight: 700; }
 .dg-hero-eyebrow-marcas i { margin: 0 0.35rem; color: rgba(255, 255, 255, 0.35); font-style: normal; font-weight: 400; }
 @media (max-width: 639px) {
-  .dg-hero-eyebrow { margin-bottom: 1.4rem; gap: 0.6rem; font-size: 0.62rem; letter-spacing: 0.22em; }
+  .dg-hero-eyebrow { margin-bottom: 1.4rem; gap: 0.6rem; font-size: 0.6875rem; letter-spacing: 0.2em; }
   .dg-hero-eyebrow-line { width: 1rem; }
 }
 @media (max-height: 540px) { .dg-hero-eyebrow { display: none; } }
@@ -2016,3 +2108,27 @@ a.dg-map-frame:focus-visible { outline: 2px solid #16191D; outline-offset: -4px;
 .dg-f01 .dg-f01-titulo { font-size: clamp(2.85rem, 6.65vw, 6.175rem); }
 .dg-f01 .dg-f01-txt .dg-sub { font-size: 0.95rem; }
 @media (min-width: 768px) { .dg-f01 .dg-f01-txt .dg-sub { font-size: 1.06875rem; } }
+/* 1024–1199: la columna del texto es angosta y "en cuotas" se partía en dos (3 líneas en total) */
+@media (min-width: 1024px) and (max-width: 1199px) { .dg-f01 .dg-f01-titulo { font-size: 3.6rem; } }
+
+/* ══════════════════════ Ajustes responsive (revisión completa de la home) ══════════════════════ */
+
+/* Barras de financiación: en pantallas táctiles, zona para el dedo más alta (24 → 36 px)
+   sin mover nada: el margen negativo compensa el alto extra */
+@media (pointer: coarse) {
+  .dg-f01-campo input[type="range"] { height: 2.25rem; margin: -0.375rem 0; }
+}
+
+/* Celular acostado (pantalla baja): el cartel de chat tapaba casi media pantalla cada 25 s.
+   Queda solo el botón redondo de WhatsApp. */
+@media (max-height: 540px) {
+  .dg-wa-chat { display: none; }
+}
+
+/* El botón flotante de WhatsApp tapaba la línea legal del pie (abajo a la derecha en
+   escritorio, el último renglón en el celular). Solo en la home, que es donde está el botón. */
+body:has(.dg-wa-float) .ft-pie { padding-right: 5.5rem; }
+@media (max-width: 639px) {
+  body:has(.dg-wa-float) .ft-pie { padding-right: 0; }
+  body:has(.dg-wa-float) .ft-in { padding-bottom: 5.5rem; }
+}

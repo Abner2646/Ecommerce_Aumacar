@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Phone, MapPin, Send, CheckCheck, Smile, Video, MoreVertical, BadgeCheck } from 'lucide-react';
+import { Phone, MapPin, Send, CheckCheck, Smile, Video, MoreVertical, BadgeCheck, X } from 'lucide-react';
 import { marcasApi } from '../../api/marcas.api';
 import { vehiculosApi } from '../../api/vehiculos.api';
 import { trackContacto } from '../../services/analytics';
@@ -15,7 +15,7 @@ import symbolLight from '../../assets/images/symbol-aumacar-light-recorte.png'; 
 import symbolDark from '../../assets/images/symbol-aumacar-dark-recorte.png';
 
 const DROPDOWN_CLOSE_DELAY = 180; // ms antes de cerrar el dropdown
-const TELEFONO_URL = 'tel:+542914277849';
+const TELEFONO_URL = 'tel:+542914517000'; // fijo, el mismo que "Llamadas" en el footer
 const waLink = (texto) => `https://wa.me/5492914277849?text=${encodeURIComponent(texto)}`;
 const WHATSAPP_URL = waLink('Hola Aumacar! No sé qué modelo elegir, ¿me asesoran?');
 const MODELOS_POR_MARCA = 2;
@@ -87,7 +87,6 @@ const Navbar = () => {
   // Fetch marcas
   useEffect(() => {
     marcasApi.getAll().then(res => {
-      console.log('DEBUG marcasApi.getAll() response:', res);
       setMarcas(res.marcas || []);
     }).catch(err => {
       console.error('Error al obtener marcas:', err);
@@ -442,18 +441,25 @@ const Navbar = () => {
           id="mobile-menu"
           className={`cns-navbar-mobile ${isMobileMenuOpen ? 'cns-navbar-mobile--open' : ''}`}
           aria-hidden={!isMobileMenuOpen}
+          data-lenis-prevent
           style={{ zIndex: 1001 }}
         >
           <div className="cns-navbar-mobile-content">
-            {/* Botón cerrar (X) */}
-            <button
-              className="cns-navbar-mobile-close"
-              aria-label={t('navbar.closeMenu')}
-              style={{ position: 'absolute', top: 16, right: 16, background: 'none', border: 'none', fontSize: 28, color: '#222', zIndex: 1002 }}
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              ×
-            </button>
+            {/* Cabecera del menú: logo + cerrar (X) */}
+            <div className="cns-navbar-mobile-head">
+              <span className="cns-navbar-mobile-brand" aria-hidden="true">
+                <img src={symbolDark} alt="" />
+                aumacar s.r.l
+              </span>
+              <button
+                type="button"
+                className="cns-navbar-mobile-close"
+                aria-label={t('navbar.closeMenu')}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <X size={26} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
             {/* Marcas + Contacto */}
             <div className="cns-navbar-mobile-list">
               <span className="cns-navbar-mobile-label">{t('navbar.brands')}</span>

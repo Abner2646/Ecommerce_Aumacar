@@ -15,6 +15,20 @@ const PRIMERA_VEZ = 2000;
 const VISIBLE = 8000;
 const CADA = 25000;
 
+// Celular: mientras el hero ocupa la pantalla el cartel no aparece (tapaba "Ver modelos" y
+// "Quiero comprar"); espera a que se pase el hero. En desktop no cambia nada.
+const enHeroMovil = () => {
+  if (!window.matchMedia('(max-width: 639px)').matches) return false;
+  const hero = document.querySelector('.dg-hero');
+  return !!hero && hero.getBoundingClientRect().bottom > window.innerHeight * 0.5;
+};
+
+// Mientras la persona usa un formulario de la página (escribe en un campo, mueve una barra o
+// tiene abierto el desplegable de modelos) el cartel no aparece: tapaba lo que estaba tocando
+const CAMPOS = 'input, textarea, select, .dg-f01-sel';
+const esCampoDeLaPagina = (el) => !!el?.closest?.(CAMPOS) && !el.closest('.dg-wa-chat');
+const usandoFormulario = () => esCampoDeLaPagina(document.activeElement) || !!document.querySelector('.dg-f01-sel.is-abierta');
+
 const waLink = (texto) => `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
 const horaActual = () => new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 
@@ -35,12 +49,29 @@ export default function WhatsAppBurbuja() {
       }
       setVisible(false);
     };
+    let pendiente = false; // le tocaba aparecer pero estaba en el hero (celular)
     const mostrar = () => {
+      if (enHeroMovil()) { pendiente = true; return; }
+      pendiente = false;
+      if (usandoFormulario()) return; // esta vez no: vuelve en la próxima vuelta
       setHora(horaActual());
       setVisible(true);
       clearTimeout(ocultarRef.current);
       ocultarRef.current = setTimeout(ocultar, VISIBLE);
     };
+    // Al pasar el hero aparece lo que quedó pendiente; si se vuelve al hero, se oculta
+    const alScrollear = () => {
+      if (enHeroMovil()) {
+        if (!interactuando.current) setVisible(false);
+      } else if (pendiente) {
+        mostrar();
+      }
+    };
+    window.addEventListener('scroll', alScrollear, { passive: true });
+    // Si ya estaba a la vista y la persona empieza a usar un formulario, se esconde
+    const alUsarCampo = (e) => { if (esCampoDeLaPagina(e.target)) setVisible(false); };
+    document.addEventListener('focusin', alUsarCampo);
+    document.addEventListener('pointerdown', alUsarCampo);
     let intervalo = null;
     const inicio = setTimeout(() => {
       mostrar();
@@ -50,6 +81,9 @@ export default function WhatsAppBurbuja() {
       clearTimeout(inicio);
       clearInterval(intervalo);
       clearTimeout(ocultarRef.current);
+      window.removeEventListener('scroll', alScrollear);
+      document.removeEventListener('focusin', alUsarCampo);
+      document.removeEventListener('pointerdown', alUsarCampo);
     };
   }, [cerrado]);
 

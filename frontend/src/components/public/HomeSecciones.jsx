@@ -17,10 +17,10 @@ const WHATSAPP_NUMERO = '5492914277849';
 const DIRECCION = 'Alvarado 802, B8000 Bahía Blanca, Buenos Aires';
 const MAPS_URL = 'https://www.google.com/maps?q=Alvarado+802,+B8000+Bah%C3%ADa+Blanca,+Provincia+de+Buenos+Aires';
 const MAPS_EMBED = 'https://www.google.com/maps?q=Alvarado+802,+B8000+Bah%C3%ADa+Blanca&z=17&output=embed';
-const TELEFONO_URL = 'tel:+542914277849'; // mismo número que "Llamar" en la navbar
-// TODO: confirmar horarios reales con el concesionario
+const TELEFONO_URL = 'tel:+542914517000'; // fijo, el mismo que "Llamadas" en el footer
+// Horarios confirmados: lunes a viernes 9 a 18, sábados 9 a 13
 const HORARIOS = [
-  { dia: 'Lunes a viernes', hora: '9:00 a 19:00' },
+  { dia: 'Lunes a viernes', hora: '9:00 a 18:00' },
   { dia: 'Sábados', hora: '9:00 a 13:00' },
   { dia: 'Domingos', hora: 'Cerrado' },
 ];
@@ -355,7 +355,7 @@ export function Postventa() {
 /* ─────────────────────── Ubicación ─────────────────────── */
 // Horario en minutos desde las 0:00 por día de la semana (0 = domingo). Es el mismo dato que HORARIOS:
 // si cambia uno, cambiar el otro (el estado "Abierto ahora" sale de acá).
-const HORARIO_DIAS = { 0: null, 1: [540, 1140], 2: [540, 1140], 3: [540, 1140], 4: [540, 1140], 5: [540, 1140], 6: [540, 780] };
+const HORARIO_DIAS = { 0: null, 1: [540, 1080], 2: [540, 1080], 3: [540, 1080], 4: [540, 1080], 5: [540, 1080], 6: [540, 780] };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const hhmm = (min) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
 // Día y hora de Bahía Blanca, sin importar la zona horaria de quien visita

@@ -5,11 +5,12 @@
 // página (a dónde ir, cómo contactar y cuándo está abierto).
 // Estilos: styles/Footer.css (bloque "Footer simple", prefijo ft-).
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Instagram, Facebook, Phone, MessageCircle, MapPin, ArrowUpRight } from 'lucide-react';
 import useMarcasFooter from '../../hooks/useMarcasFooter';
 import { trackContacto } from '../../services/analytics';
+import { scrollSuaveA } from '../../utils/scrollSuave';
 import symbolLight from '../../assets/images/symbol-aumacar-light-recorte.png';
 import '../../styles/Footer.css';
 
@@ -26,6 +27,12 @@ const CONTACTO = [
 const Footer = () => {
   const { t } = useTranslation();
   const marcas = useMarcasFooter();
+  const location = useLocation();
+  // Ya en la home: baja directo con scroll suave (con el Link solo, tocar dos veces el mismo
+  // link no hacía nada porque el #hash de la URL no cambia)
+  const irASeccion = (id) => (e) => {
+    if (location.pathname === '/' && scrollSuaveA(id)) e.preventDefault();
+  };
 
   const horarios = [
     [t('footer.hours.weekdays'), '9:00 a 18:00'],
@@ -65,8 +72,8 @@ const Footer = () => {
               {marcas.map((m) => (
                 <li key={m.id}><Link to={`/marca/${m.slug}`}>{m.nombre}<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
               ))}
-              <li><Link to="/#financiacion">Financiación<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
-              <li><Link to="/#usados">Cotizá tu usado<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+              <li><Link to="/#financiacion" onClick={irASeccion('financiacion')}>Financiación<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
+              <li><Link to="/#usados" onClick={irASeccion('usados')}>Cotizá tu usado<ArrowUpRight size={14} aria-hidden="true" /></Link></li>
             </ul>
           </nav>
 

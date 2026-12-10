@@ -574,6 +574,15 @@
 .ft-horas > div { padding-left: 0.85rem; border-left: 2px solid transparent; }
 .ft-horas > div.es-hoy { border-left-color: #FFFFFF; }
 .ft-horas dt { display: flex; align-items: center; gap: 0.5rem; }
+/* "Lunes a Viernes" no se parte en dos renglones: si no entra con "Hoy", la etiqueta baja */
+.ft-horas dt { flex-wrap: wrap; row-gap: 0.3rem; white-space: nowrap; }
+@media (max-width: 359px) { .ft-horas dt { white-space: normal; } } /* en 320 px la columna no alcanza */
 .ft-horas .es-cerrado dt { color: rgba(255, 255, 255, 0.55); }
 .ft-horas .es-cerrado dd { color: rgba(255, 255, 255, 0.35); }
 .ft-hoy { padding: 0.1rem 0.45rem; border-radius: 999px; background: #FFFFFF; color: #0B0C0E; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Pantallas táctiles: links de navegación con 40 px de alto para el dedo (medían 23) */
+@media (pointer: coarse) {
+  .ft-links { gap: 0.1rem; }
+  .ft-links a { min-height: 2.5rem; }
+}
