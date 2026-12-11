@@ -1,0 +1,47 @@
+/*
+ * Estética bento de Manteca (skill "estetica-manteca"): fondo gris muy claro, bloques blancos muy
+ * redondeados que flotan, tinta #121B2B, Inter para el texto y Outfit para títulos y números.
+ * Todo vive dentro de `.bento` para no tocar la web pública.
+ */
+.bento {
+  --bento-fondo: #f9fafb;
+  --bento-tinta: #121b2b;
+  background-color: var(--bento-fondo);
+  color: var(--bento-tinta);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.bento-velo { background-color: rgba(255, 255, 255, 0.55); }
+:where(.bento) *, :where(.bento) *::before, :where(.bento) *::after { border-color: #e0e4eb; }
+.bento h1, .bento h2, .bento h3, .bento h4, .bento .font-display {
+  font-family: 'Outfit', 'Inter', sans-serif;
+  letter-spacing: -0.03em;
+}
+.bento input::placeholder, .bento textarea::placeholder { opacity: 1; color: #9ca3af; }
+.bento button, .bento [role='button'] { cursor: pointer; }
+.bento :disabled { cursor: default; }
+/* En el celular los campos van a 16 px: así iOS no hace zoom al tocarlos. */
+@media (pointer: coarse) { .bento input, .bento select, .bento textarea { font-size: 16px; } }
+/* Con el dedo, 44 px de alto como mínimo. */
+@media (pointer: coarse) { .bento-tactil-44 { min-height: 44px; min-width: 44px; } }
+
+/* La flecha de los desplegables. */
+.bento-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+}
+
+/* El contenido de la pantalla entra subiendo apenas, suave. */
+@keyframes entrada-suave { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.entrada-suave { animation: entrada-suave 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bento-ventana { animation: entrada-suave 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .entrada-suave, .bento-ventana { animation: none; } }
+
+/* Barra de desplazamiento fina dentro del panel. */
+.bento ::-webkit-scrollbar { width: 10px; height: 10px; }
+.bento ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }

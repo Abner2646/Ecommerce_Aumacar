@@ -66,7 +66,7 @@ module.exports = (sequelize) => {
         defaultValue: 1,
         validate: {
           min: 1,
-          max: 3
+          max: 2
         }
       },
     fotoPresentacion: {

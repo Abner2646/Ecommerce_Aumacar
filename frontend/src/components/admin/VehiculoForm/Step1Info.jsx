@@ -1,6 +1,9 @@
 // /src/components/admin/VehiculoForm/Step1Info.jsx  
 
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { Info } from 'lucide-react';
+import { Campo, Selector, Interruptor } from '../../bento';
+import { Paso, Seccion } from './Paso';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -61,7 +64,7 @@ const TRACCIONES = [
   { value: 'awd', label: 'AWD' }
 ];
 
-const Step1Info = ({ data, onNext, onCancel, isSubmitting = false }) => {
+const Step1Info = ({ data, onNext, onCancel, isSubmitting = false, submitLabel }) => {
   const { data: marcasData, isLoading: marcasLoading } = useMarcas({ activa: true });
   const marcas = marcasData?.marcas || [];
 
@@ -144,230 +147,73 @@ const Step1Info = ({ data, onNext, onCancel, isSubmitting = false }) => {
   };
 
   if (marcasLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <i className="fa-solid fa-spinner fa-spin text-2xl text-gray-400"></i>
-      </div>
-    );
+    return <div className="h-96 animate-pulse rounded-[28px] bg-white" aria-label="Cargando" />;
   }
 
+  const err = (k) => errors[k]?.message;
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="bg-white rounded-lg shadow-sm">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900">Información Básica</h3>
-        <p className="text-sm text-gray-500 mt-1">Completa los datos principales del vehículo</p>
+    <Paso
+      titulo="Datos del vehículo"
+      nota="Marca, versión, precio y ficha técnica"
+      icono={Info}
+      tono="azul"
+      alEnviar={handleSubmit(onSubmit)}
+      cancelar={onCancel}
+      siguiente={submitLabel || 'Siguiente: colores'}
+      enviando={isSubmitting}
+    >
+      <Seccion titulo="Qué auto es">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Selector id="v-marca" etiqueta="Marca" error={err('marcaId')} {...register('marcaId', { valueAsNumber: true })}>
+            <option value="">Elegí una marca</option>
+            {marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+          </Selector>
+          <Campo id="v-modelo" etiqueta="Modelo" placeholder="Forester" error={err('modelo')} {...register('modelo')} />
+          <Campo id="v-version" etiqueta="Versión" placeholder="2.5 AWD CVT Limited" error={err('version')} {...register('version')} />
+          <Campo id="v-anio" etiqueta="Año" type="number" error={err('año')} {...register('año', { valueAsNumber: true })} />
+          <Selector id="v-categoria" etiqueta="Tipo" {...register('categoria')}>
+            {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </Selector>
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Precio y stock">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Campo id="v-precio" etiqueta="Precio (USD)" type="number" step="0.01" min="0" error={err('precio')} {...register('precio', { valueAsNumber: true })} />
+          <Campo id="v-stock" etiqueta="Stock" type="number" min="0" error={err('stock')} {...register('stock', { valueAsNumber: true })} />
+          <Interruptor id="v-disponible" etiqueta="Disponible" detalle="Se ve en la web" className="self-end" {...register('disponible')} />
+          <Interruptor id="v-destacado" etiqueta="Más vendido" detalle="Lleva el cartel" className="self-end" {...register('destacado')} />
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Ficha técnica">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Campo id="v-motor" etiqueta="Motor" placeholder="2.5 Boxer" error={err('motor')} {...register('motor')} />
+          <Selector id="v-combustible" etiqueta="Combustible" {...register('combustible')}>
+            {COMBUSTIBLES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </Selector>
+          <Selector id="v-transmision" etiqueta="Transmisión" {...register('transmision')}>
+            {TRANSMISIONES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </Selector>
+          <Selector id="v-traccion" etiqueta="Tracción" {...register('traccion')}>
+            {TRACCIONES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </Selector>
+          <Campo id="v-puertas" etiqueta="Puertas" type="number" min="2" max="5" error={err('puertas')} {...register('puertas', { valueAsNumber: true })} />
+          <Campo id="v-pasajeros" etiqueta="Pasajeros" type="number" min="2" max="9" error={err('pasajeros')} {...register('pasajeros', { valueAsNumber: true })} />
+          <Campo id="v-cilindrada" etiqueta="Cilindrada" placeholder="2498" {...register('cilindrada')} />
+          <Campo id="v-potencia" etiqueta="Potencia" placeholder="182 CV" {...register('potencia')} />
+          <Campo id="v-torque" etiqueta="Torque" placeholder="239 Nm" {...register('torque')} />
+        </div>
+      </Seccion>
+
+      <div className="rounded-[20px] bg-slate-50 px-4 py-3">
+        <p className="text-[12px] font-semibold text-slate-500">Dirección de la ficha en la web (se arma sola)</p>
+        <p className="mt-0.5 break-all font-mono text-[13px] text-slate-800">/vehiculo/{watch('slug') || 'marca-modelo-version-año'}</p>
+        {errors.slug ? <p className="mt-1 text-[12px] font-semibold text-rose-600">Completá marca, modelo, versión y año.</p> : null}
+        <input type="hidden" {...register('slug')} />
       </div>
-
-      <div className="p-6 space-y-6">
-        {/* Grid principal */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Marca */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Marca <span className="text-red-500">*</span>
-            </label>
-            <select
-              {...register('marcaId', { valueAsNumber: true })}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.marcaId ? 'border-red-500' : 'border-gray-300'}`}
-            >
-              <option value="">Selecciona una marca</option>
-              {marcas.map(marca => (
-                <option key={marca.id} value={marca.id}>{marca.nombre?.toUpperCase()}</option>
-              ))}
-            </select>
-            {errors.marcaId && <p className="text-red-500 text-sm mt-1">{errors.marcaId.message}</p>}
-          </div>
-
-          {/* Modelo */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Modelo <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              {...register('modelo')}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.modelo ? 'border-red-500' : 'border-gray-300'}`}
-              placeholder="Ej: Corolla, Outback"
-            />
-            {errors.modelo && <p className="text-red-500 text-sm mt-1">{errors.modelo.message}</p>}
-          </div>
-
-          {/* Versión */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Versión <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              {...register('version')}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.version ? 'border-red-500' : 'border-gray-300'}`}
-              placeholder="Ej: XEI 2.0, Premium"
-            />
-            {errors.version && <p className="text-red-500 text-sm mt-1">{errors.version.message}</p>}
-          </div>
-
-          {/* Año */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Año <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              {...register('año', { valueAsNumber: true })}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.año ? 'border-red-500' : 'border-gray-300'}`}
-            />
-            {errors.año && <p className="text-red-500 text-sm mt-1">{errors.año.message}</p>}
-          </div>
-
-          {/* Precio */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Precio (USD) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              {...register('precio', { valueAsNumber: true })}
-              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.precio ? 'border-red-500' : 'border-gray-300'}`}
-            />
-            {errors.precio && <p className="text-red-500 text-sm mt-1">{errors.precio.message}</p>}
-          </div>
-
-          {/* Categoría */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Categoría <span className="text-red-500">*</span>
-            </label>
-            <select
-              {...register('categoria')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-            >
-              {CATEGORIAS.map(cat => (
-                <option key={cat.value} value={cat.value}>{cat.label}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Stock */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Stock</label>
-            <input
-              type="number"
-              {...register('stock', { valueAsNumber: true })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-            />
-          </div>
-
-          {/* Checkboxes */}
-          <div className="flex gap-6 items-center">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" {...register('disponible')} className="w-4 h-4 rounded" />
-              <span className="text-sm text-gray-700">Disponible</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" {...register('destacado')} className="w-4 h-4 rounded" />
-              <span className="text-sm text-gray-700">Destacado</span>
-            </label>
-          </div>
-        </div>
-
-        {/* Separator */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-200"></div></div>
-          <div className="relative flex justify-center"><span className="bg-white px-3 text-sm text-gray-500">Especificaciones Técnicas</span></div>
-        </div>
-
-        {/* Specs Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Motor <span className="text-red-500">*</span></label>
-            <input type="text" {...register('motor')} placeholder="Ej: 2.0L Turbo" className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent ${errors.motor ? 'border-red-500' : 'border-gray-300'}`} />
-            {errors.motor && <p className="text-red-500 text-sm mt-1">{errors.motor.message}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Combustible</label>
-            <select {...register('combustible')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent">
-              {COMBUSTIBLES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Transmisión</label>
-            <select {...register('transmision')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent">
-              {TRANSMISIONES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Tracción</label>
-            <select {...register('traccion')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent">
-              {TRACCIONES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Puertas</label>
-            <input type="number" {...register('puertas', { valueAsNumber: true })} min="2" max="5" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent" />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Pasajeros</label>
-            <input type="number" {...register('pasajeros', { valueAsNumber: true })} min="2" max="9" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent" />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cilindrada</label>
-            <input type="text" {...register('cilindrada')} placeholder="Ej: 2000cc" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent" />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Potencia</label>
-            <input type="text" {...register('potencia')} placeholder="Ej: 170 CV" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent" />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Torque</label>
-            <input type="text" {...register('torque')} placeholder="Ej: 210 Nm" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent" />
-          </div>
-        </div>
-
-        {/* Descripciones */}
-        <div className="space-y-4">
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Enlace de la página (URL) <span className="text-red-500">*</span>
-              <span className="ml-2 text-xs text-gray-400">(se genera solo con el nombre y versión)</span>
-            </label>
-            <input 
-              type="text" 
-              {...register('slug')} 
-              readOnly
-              className={`w-full px-3 py-2 border rounded-lg bg-gray-50 cursor-not-allowed ${errors.slug ? 'border-red-500' : 'border-gray-300'}`}
-              placeholder="Se generará automáticamente"
-            />
-            {errors.slug && <p className="text-red-500 text-sm mt-1">{errors.slug.message}</p>}
-            <p className="text-xs text-gray-500 mt-1">
-              URL: /vehiculos/{watch('slug') || 'slug-del-vehiculo'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="px-6 py-4 border-t border-gray-200 flex justify-between">
-        <button type="button" onClick={onCancel} className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
-          Cancelar
-        </button>
-        <button type="submit" disabled={isSubmitting} className="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
-          {isSubmitting ? <i className="fa-solid fa-spinner fa-spin"></i> : null}
-          Siguiente: Colores
-          <i className="fa-solid fa-arrow-right"></i>
-        </button>
-      </div>
-    </form>
+    </Paso>
   );
 };
 

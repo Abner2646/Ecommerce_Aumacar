@@ -23,7 +23,6 @@
 
 /* 6. Estilos Específicos de Páginas  <----------*/
 @import './pages/Home.css';
-@import './pages/Admin.css';
 
 
 /* 7. Tailwind Utilities (último) */

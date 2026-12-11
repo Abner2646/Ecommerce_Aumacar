@@ -1,250 +1,108 @@
 // src/pages/admin/ClientesManage.jsx
+// Fotos de clientes por región: la home elige cuál mostrar según la ciudad de quien entra.
 
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Users, Plus, Pencil, Trash2, AlertTriangle, MapPin, GalleryHorizontal as Images } from 'lucide-react';
 import { useFotosClientesRegion, useDeleteFotoClienteRegion } from '../../hooks/useFotosClientesRegion';
-import Modal from '../../components/common/Modal';
 import FotoClienteRegionForm from '../../components/admin/FotoClienteRegionForm';
+import {
+  Escena, Grilla, Bloque, Cifra, Chip, Vacio, Boton, BotonIcono, Ventana, Aviso, Buscador, PildorasDeFiltro, FLOTA, cn,
+} from '../../components/bento';
 
 const ClientesManage = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedFoto, setSelectedFoto] = useState(null);
-  const [filtroCiudad, setFiltroCiudad] = useState('');
-  const [filtroActiva, setFiltroActiva] = useState('');
-
+  const [formulario, setFormulario] = useState(null);
+  const [aBorrar, setABorrar] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [estado, setEstado] = useState('todas');
   const { data, isLoading } = useFotosClientesRegion();
-  const deleteFoto = useDeleteFotoClienteRegion();
-
+  const borrar = useDeleteFotoClienteRegion();
   const fotos = data?.fotos || [];
+  const ciudades = [...new Set(fotos.map((f) => f.ciudad).filter(Boolean))];
 
-  // Filtrar fotos
-  const fotosFiltradas = fotos.filter(foto => {
-    const cumpleCiudad = !filtroCiudad || 
-      foto.ciudad.toLowerCase().includes(filtroCiudad.toLowerCase());
-    const cumpleActiva = filtroActiva === '' || 
-      foto.activo.toString() === filtroActiva;
-    return cumpleCiudad && cumpleActiva;
-  });
+  const lista = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return fotos
+      .filter((f) => (estado === 'todas' || (estado === 'activas' ? f.activo : !f.activo)))
+      .filter((f) => !q || [f.ciudad, f.provincia, f.textoDescriptivo, f.titulo].filter(Boolean).join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  }, [fotos, busqueda, estado]);
 
-  // Obtener ciudades únicas para el filtro
-  const ciudadesUnicas = [...new Set(fotos.map(f => f.ciudad))].sort();
-
-  const handleCreate = () => {
-    setSelectedFoto(null);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (foto) => {
-    setSelectedFoto(foto);
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = async (foto) => {
-    const confirmMessage = `¿Estás seguro de eliminar la foto de "${foto.ciudad}"${foto.textoDescriptivo ? ` - ${foto.textoDescriptivo}` : ''}?`;
-
-    if (window.confirm(confirmMessage)) {
-      try {
-        await deleteFoto.mutateAsync(foto.id);
-      } catch (error) {
-        console.error('Error al eliminar:', error);
-      }
+  const confirmarBorrado = async () => {
+    try {
+      await borrar.mutateAsync(aBorrar.id);
+      setABorrar(null);
+    } catch {
+      toast.error('No se pudo eliminar la foto');
     }
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedFoto(null);
-  };
-
-  const handleSuccess = () => {
-    handleCloseModal();
-  };
-
-  // Loading state
-  if (isLoading) {
-    return (
-      <div className="adm-table-loading">
-        <i className="fa-solid fa-spinner fa-spin text-4xl text-gray-400"></i>
-        <p className="text-gray-600 mt-4">Cargando fotos de clientes...</p>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      {/* Header */}
-      <div className="adm-page-header">
-        <div>
-          <h1 className="adm-page-title">Gestión de Fotos de Clientes</h1>
-          <p className="text-gray-600 mt-2">
-            Total: {fotosFiltradas.length} foto{fotosFiltradas.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="adm-page-actions">
-          <button 
-            onClick={handleCreate}
-            className="adm-btn adm-btn-primary"
-          >
-            <i className="fa-solid fa-plus"></i>
-            Nueva Foto de Cliente
-          </button>
-        </div>
-      </div>
-
-      {/* Filtros */}
-      <div className="adm-filters mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {/* Filtro por ciudad */}
-          <div>
-            <label className="adm-form-label">Filtrar por ciudad</label>
-            <select
-              value={filtroCiudad}
-              onChange={(e) => setFiltroCiudad(e.target.value)}
-              className="adm-form-input"
-            >
-              <option value="">Todas las ciudades</option>
-              {ciudadesUnicas.map(ciudad => (
-                <option key={ciudad} value={ciudad}>{ciudad}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Filtro por estado */}
-          <div>
-            <label className="adm-form-label">Filtrar por estado</label>
-            <select
-              value={filtroActiva}
-              onChange={(e) => setFiltroActiva(e.target.value)}
-              className="adm-form-input"
-            >
-              <option value="">Todas las fotos</option>
-              <option value="true">Activas</option>
-              <option value="false">Inactivas</option>
-            </select>
-          </div>
-
-          {/* Botón limpiar filtros */}
-          {(filtroCiudad || filtroActiva) && (
-            <div className="flex items-end">
-              <button
-                onClick={() => {
-                  setFiltroCiudad('');
-                  setFiltroActiva('');
-                }}
-                className="adm-btn adm-btn-secondary w-full"
-              >
-                <i className="fa-solid fa-filter-circle-xmark"></i>
-                Limpiar Filtros
-              </button>
+    <Escena
+      titulo="Clientes"
+      subtitulo="Fotos de clientes por ciudad: la home muestra la más cercana a quien entra"
+      icono={Users}
+      acciones={<Boton estilo="oscuro" icono={Plus} onClick={() => setFormulario({ foto: null })}>Nueva foto</Boton>}
+    >
+      <Grilla>
+        <Cifra ancho="tercio" etiqueta="Fotos cargadas" valor={isLoading ? '—' : String(fotos.length)} nota={`${fotos.filter((f) => f.activo).length} se muestran`} icono={Images} tono="bien" />
+        <Cifra ancho="tercio" etiqueta="Ciudades" valor={isLoading ? '—' : String(ciudades.length)} nota={ciudades.slice(0, 3).join(', ') || 'todavía ninguna'} icono={MapPin} tono="azul" />
+        <Bloque ancho="tercio" titulo="Buscar" icono={Users} className="self-stretch"
+          bajoElTitulo={(
+            <div className="space-y-3">
+              <Buscador etiqueta="Ciudad o texto" valor={busqueda} alCambiar={setBusqueda} />
+              <PildorasDeFiltro etiqueta="Estado" valor={estado} alCambiar={setEstado}
+                opciones={[{ valor: 'todas', texto: 'Todas' }, { valor: 'activas', texto: 'Visibles' }, { valor: 'ocultas', texto: 'Ocultas' }]} />
             </div>
+          )} />
+
+        <div className="md:col-span-6 xl:col-span-12">
+          {isLoading ? (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="aspect-[4/3] animate-pulse rounded-[28px] bg-white" />)}</div>
+          ) : lista.length === 0 ? (
+            <Vacio icono={Images} titulo={fotos.length ? 'Ninguna foto con esos filtros' : 'Todavía no hay fotos de clientes'}
+              texto={fotos.length ? 'Probá con otra ciudad.' : 'Subí la primera: la home la muestra a quien entra desde esa zona.'}
+              accion={fotos.length ? null : <Boton estilo="oscuro" icono={Plus} onClick={() => setFormulario({ foto: null })}>Nueva foto</Boton>} />
+          ) : (
+            <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {lista.map((f) => (
+                <li key={f.id} className={cn('overflow-hidden rounded-[28px] bg-white', FLOTA, !f.activo && 'opacity-70')}>
+                  <div className="relative aspect-[4/3] bg-slate-100">
+                    {f.urlImagen ? <img src={f.urlImagen} alt={f.textoDescriptivo || f.ciudad} className="absolute inset-0 size-full object-cover" loading="lazy" /> : null}
+                    <span className="absolute left-3 top-3">{f.activo ? <Chip tono="bien" className="bg-white/90">Visible</Chip> : <Chip tono="apagado" className="bg-white/90">Oculta</Chip>}</span>
+                    <span className="absolute right-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-600">#{f.orden ?? 0}</span>
+                  </div>
+                  <div className="space-y-3 p-5">
+                    <div>
+                      <p className="flex items-center gap-1.5 font-display text-lg font-bold tracking-tight text-slate-900"><MapPin size={16} className="text-slate-400" aria-hidden="true" />{f.ciudad}</p>
+                      <p className="text-[13px] text-slate-500">{[f.provincia, f.pais].filter(Boolean).join(', ')}{f.radioKm ? ` · ${f.radioKm} km a la redonda` : ''}</p>
+                    </div>
+                    {f.textoDescriptivo ? <p className="line-clamp-2 text-[13px] text-slate-600">{f.textoDescriptivo}</p> : null}
+                    <div className="flex items-center gap-2">
+                      <Boton tamano="chico" icono={Pencil} onClick={() => setFormulario({ foto: f })}>Editar</Boton>
+                      <BotonIcono icono={Trash2} etiqueta="Eliminar foto" estilo="cancelar" className="ml-auto" onClick={() => setABorrar(f)} />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-      </div>
+      </Grilla>
 
-      {/* Grid de Fotos */}
-      {fotosFiltradas.length === 0 ? (
-        <div className="adm-table-empty">
-          <i className="fa-solid fa-inbox text-6xl text-gray-300"></i>
-          <p className="text-gray-600 mt-4">
-            {filtroCiudad || filtroActiva ? 'No hay fotos con estos filtros' : 'No hay fotos de clientes creadas'}
-          </p>
+      <Ventana abierta={!!formulario} cerrar={() => setFormulario(null)} ancha icono={Images} tono="bien"
+        titulo={formulario?.foto ? `Editar foto de ${formulario.foto.ciudad}` : 'Nueva foto de clientes'}>
+        {formulario ? <FotoClienteRegionForm foto={formulario.foto} onSuccess={() => setFormulario(null)} onCancel={() => setFormulario(null)} /> : null}
+      </Ventana>
+
+      <Ventana abierta={!!aBorrar} cerrar={() => setABorrar(null)} titulo="¿Eliminar esta foto?" nota={aBorrar?.ciudad} icono={Trash2} tono="mal">
+        <Aviso tono="mal" icono={AlertTriangle}>Deja de mostrarse en la home. No se puede deshacer.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setABorrar(null)}>Volver</Boton>
+          <Boton estilo="peligro" icono={Trash2} onClick={confirmarBorrado} disabled={borrar.isPending} cargando={borrar.isPending}>Sí, eliminar</Boton>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {fotosFiltradas.map((foto) => (
-            <div key={foto.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-              {/* Imagen */}
-              <div className="relative aspect-video">
-                <img 
-                  src={foto.urlImagen} 
-                  alt={foto.titulo || foto.ciudad}
-                  className="w-full h-full object-cover"
-                />
-                {foto.textoDescriptivo && (
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                    <p className="text-white font-medium">
-                      {foto.textoDescriptivo}
-                    </p>
-                  </div>
-                )}
-                <span className={`absolute top-2 right-2 adm-badge ${foto.activo ? 'adm-badge-success' : 'adm-badge-danger'}`}>
-                  {foto.activo ? 'Activa' : 'Inactiva'}
-                </span>
-              </div>
-
-              {/* Información */}
-              <div className="p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">
-                      {foto.ciudad}
-                    </h3>
-                    {foto.provincia && (
-                      <p className="text-sm text-gray-600">
-                        {foto.provincia}, {foto.pais}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-xs bg-gray-100 px-2 py-1 rounded">
-                    Orden: {foto.orden}
-                  </span>
-                </div>
-
-                {foto.titulo && (
-                  <p className="text-sm text-gray-700 mb-2">
-                    {foto.titulo}
-                  </p>
-                )}
-
-                {/* Stats */}
-                <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
-                  {foto.latitud && foto.longitud && (
-                    <div className="flex items-center gap-1">
-                      <i className="fa-solid fa-location-dot"></i>
-                      <span>{foto.radioKm} km</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <i className="fa-solid fa-calendar"></i>
-                    <span>{new Date(foto.createdAt).toLocaleDateString()}</span>
-                  </div>
-                </div>
-
-                {/* Acciones */}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleEdit(foto)}
-                    className="adm-btn adm-btn-secondary flex-1 text-sm"
-                  >
-                    <i className="fa-solid fa-pen"></i>
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => handleDelete(foto)}
-                    className="adm-btn adm-btn-danger flex-1 text-sm"
-                  >
-                    <i className="fa-solid fa-trash"></i>
-                    Eliminar
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        title={selectedFoto ? 'Editar Foto de Cliente' : 'Nueva Foto de Cliente'}
-        size="lg"
-      >
-        <FotoClienteRegionForm
-          foto={selectedFoto}
-          onSuccess={handleSuccess}
-        />
-      </Modal>
-    </div>
+      </Ventana>
+    </Escena>
   );
 };
 

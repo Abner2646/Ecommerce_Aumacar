@@ -6,6 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { marcasApi } from '../../api/marcas.api';
 import { trackViewMarca } from '../../services/analytics';
 
+// Fuera del componente: si se crean en cada render, la plantilla se vuelve a montar entera
+const Plantilla1 = React.lazy(() => import('./plantilla1'));
+const Plantilla2 = React.lazy(() => import('./plantilla2'));
+
 const MarcaPage = () => {
   const { t } = useTranslation();
   const { slug } = useParams();
@@ -36,19 +40,8 @@ const MarcaPage = () => {
   if (error) return <div style={{color:'red',padding:'2rem'}}>{error}</div>;
   if (!marca) return <div className="min-h-screen flex items-center justify-center bg-white"><div className="text-2xl text-gray-600">{t('marcaPage.notFound')}</div></div>;
 
-  // Selección de plantilla según marca.plantilla (número)
-  let PlantillaComponent;
-  switch (Number(marca.plantilla)) {
-    case 2:
-      PlantillaComponent = React.lazy(() => import('./plantilla2'));
-      break;
-    case 3:
-      PlantillaComponent = React.lazy(() => import('./plantilla3'));
-      break;
-    case 1:
-    default:
-      PlantillaComponent = React.lazy(() => import('./plantilla1'));
-  }
+  // Selección de plantilla según marca.plantilla: 2 = Suzuki (roja); cualquier otro valor = 1, Subaru (azul)
+  const PlantillaComponent = Number(marca.plantilla) === 2 ? Plantilla2 : Plantilla1;
 
   return (
     <React.Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-white"><div className="text-2xl text-gray-400 font-light tracking-wider animate-pulse">{t('marcaPage.loadingTemplate')}</div></div>}>

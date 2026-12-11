@@ -26,7 +26,6 @@ import Home from './pages/public/Home.jsx';
 import Login from './pages/public/Login.jsx';
 import Plantilla1 from './pages/public/plantilla1.jsx';
 import Plantilla2 from './pages/public/plantilla2.jsx';
-import Plantilla3 from './pages/public/plantilla3.jsx';
 import Dashboard from './pages/admin/Dashboard';
 import VehiculosManage from './pages/admin/VehiculosManage';
 import VehiculoCreate from './pages/admin/VehiculoCreate';
@@ -90,7 +89,6 @@ function App() {
               <Route path="login" element={<Login />} />
               <Route path="plantilla1" element={<Plantilla1 />} />
               <Route path="plantilla2" element={<Plantilla2 />} />
-              <Route path="plantilla3" element={<Plantilla3 />} />
               {/* Ruta dinámica para marcas */}
               <Route path="marca/:slug" element={
                 <Suspense fallback={<div>Cargando marca...</div>}>

@@ -1,0 +1,61 @@
+/* /src/styles/pages/marcaHome.css
+   Páginas de marca (pages/public/MarcaHome.jsx): son la home (homeDG.css) con otro color y otra letra.
+   Solo se cambian los tokens de la home y los pocos lugares donde va el color de la marca.
+     .dg-marca--azul = Subaru (plantilla 1) · azul y Avenir
+     .dg-marca--rojo = Suzuki (plantilla 2) · rojo y Suzuki Pro */
+
+.dg-marca--azul {
+  --dg-accent: #1554C0;
+  --dg-accent-on-dark: #7FB0FF;
+  --dg-accent-glow: rgba(21, 84, 192, 0.18);
+  --dg-gradient: #1554C0;
+  --dg-gradient-hover: #0F449E;
+  --dg-display: 'HomeAvenirDemi', 'Poppins', system-ui, sans-serif;
+}
+.dg-marca--rojo {
+  --dg-accent: #D9000D;
+  --dg-accent-on-dark: #FF5A5A;
+  --dg-accent-glow: rgba(217, 0, 13, 0.18);
+  --dg-gradient: #D9000D;
+  --dg-gradient-hover: #B5000B;
+  --dg-display: 'HomeSuzukiProHeadline', 'HomeSuzukiProBold', 'Sora', system-ui, sans-serif;
+}
+
+/* El remate de los títulos, en el color de la marca (en la home es grafito) */
+.dg-marca .dg-accent-text { color: var(--dg-accent); -webkit-text-fill-color: var(--dg-accent); }
+.dg-marca .dg-hero .dg-accent-text { color: var(--dg-accent-on-dark); -webkit-text-fill-color: var(--dg-accent-on-dark); }
+.dg-marca .dg-kicker { color: var(--dg-accent); }
+
+/* Botón principal y detalles */
+.dg-marca .dg-btn--gradient:hover { background: var(--dg-gradient-hover); }
+.dg-marca .dg-hero-eyebrow-line { background: var(--dg-accent-on-dark); }
+.dg-marca .dg-hero-eyebrow-marcas { color: var(--dg-accent-on-dark); }
+.dg-marca .dg-benefit-rule { background: var(--dg-accent); }
+.dg-marca .dg-benefit:hover .dg-benefit-icon { color: var(--dg-accent); }
+
+/* Letra de Suzuki: la Headline tiene un solo peso y va en mayúsculas */
+.dg-marca--rojo :is(.dg-hero-title, .dg-h2, .dg-car-title) { font-weight: 400; letter-spacing: 0; text-transform: uppercase; }
+.dg-marca--rojo .dg-hero-title { line-height: 0.95; }
+.dg-marca--rojo .dg-h2 { line-height: 0.98; }
+/* Avenir: los títulos de la home son livianos (300); la Demi ya tiene su peso */
+.dg-marca--azul :is(.dg-hero-title, .dg-h2, .dg-car-title) { font-weight: 400; letter-spacing: -0.02em; }
+
+/* Modelos: las mismas tarjetas de la home, en grilla pareja (el bento de la home está pensado
+   para 7 autos y con otra cantidad dejaba huecos). En el celular sigue el carrusel de la home. */
+@media (min-width: 768px) {
+  .dg-marca .dg-cars-bento--parejo { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card { aspect-ratio: 4 / 3.2; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-body { padding: 1.4rem 1.5rem 1.5rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-title { font-size: 2rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-version { font-size: 0.875rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-price { font-size: 1.35rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-from { font-size: 0.6875rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-cta { height: 1.85rem; padding: 0 0.75rem; font-size: 0.6875rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-top { left: 0.9rem; right: 0.9rem; top: 0.9rem; }
+  .dg-marca .dg-cars-bento--parejo .dg-car-card .dg-car-badge { height: 1.75rem; padding: 0 0.7rem; font-size: 0.6875rem; }
+}
+@media (min-width: 1100px) { .dg-marca .dg-cars-bento--parejo { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Botón principal de la portada, en el color de la marca */
+.dg-marca .dg-hero .dg-btn--gradient.dg-hero-cta { background: var(--dg-accent); border-color: transparent; color: #FFFFFF; box-shadow: 0 18px 36px -14px var(--dg-accent-glow); }
+.dg-marca .dg-hero .dg-btn--gradient.dg-hero-cta:hover { background: var(--dg-gradient-hover); }

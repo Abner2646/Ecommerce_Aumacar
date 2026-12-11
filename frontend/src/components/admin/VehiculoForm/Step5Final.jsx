@@ -1,244 +1,132 @@
 // /src/components/admin/VehiculoForm/Step5Final.jsx
+// Paso 5: el equipamiento y el diseño de la ficha (estética bento de Manteca).
 
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ListChecks, LayoutTemplate, Check } from 'lucide-react';
 import { useCaracteristicas } from '../../../hooks/useCaracteristicas';
+import { PildorasDeFiltro, Vacio, BotonEnlace, Boton, TONOS, cn } from '../../bento';
+import { TIPOS, tipoDe } from '../CaracteristicaForm';
+import { Paso, Seccion } from './Paso';
 
-const TIPO_LABELS = {
-  seguridad: 'Seguridad',
-  confort: 'Confort',
-  tecnologia: 'Tecnología',
-  exterior: 'Exterior',
-  interior: 'Interior',
-  performance: 'Performance'
-};
-
-const PLANTILLAS = [
-  { value: 1, label: 'Plantilla 1', description: 'Videos: 1' },
-  { value: 2, label: 'Plantilla 2', description: 'Videos: 1' },
-  { value: 3, label: 'Plantilla 3', description: 'Videos: 1 o 2' },
-  { value: 4, label: 'Plantilla 4', description: 'No apta videos' }
+/** Las dos fichas de vehículo. Los colores y la letra salen de la marca (azul Subaru / rojo Suzuki). */
+export const FICHAS = [
+  { valor: 1, titulo: 'Ficha 1 · Showroom', detalle: 'Galería grande al costado del precio, colores y botón de compra siempre a mano.' },
+  { valor: 2, titulo: 'Ficha 2 · Cinematográfica', detalle: 'Portada a pantalla completa, configurador de color y ficha técnica en bloque oscuro.' },
 ];
 
-const Step5Final = ({ 
-  data, 
-  onSubmit, 
-  onBack, 
-  existingCaracteristicas = [],
-  currentPlantilla = 1,
-  isSubmitting = false 
-}) => {
-  const { data: caracteristicasData, isLoading } = useCaracteristicas({ activa: true });
-  const caracteristicas = caracteristicasData?.caracteristicas || [];
-  
-  const [selectedIds, setSelectedIds] = useState(
-    data?.caracteristicasIds || existingCaracteristicas.map(c => c.id) || []
-  );
-  const [plantilla, setPlantilla] = useState(data?.plantilla || currentPlantilla);
-  const [filtroTipo, setFiltroTipo] = useState('');
-
-  // Agrupar características por tipo
-  const caracteristicasPorTipo = caracteristicas.reduce((acc, car) => {
-    if (!acc[car.tipo]) acc[car.tipo] = [];
-    acc[car.tipo].push(car);
-    return acc;
-  }, {});
-
-  const handleToggle = (id) => {
-    setSelectedIds(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(selectedId => selectedId !== id);
-      }
-      return [...prev, id];
-    });
-  };
-
-  const handleSelectAllTipo = (tipo) => {
-    const tipoIds = caracteristicasPorTipo[tipo]?.map(c => c.id) || [];
-    const allSelected = tipoIds.every(id => selectedIds.includes(id));
-    
-    if (allSelected) {
-      setSelectedIds(prev => prev.filter(id => !tipoIds.includes(id)));
-    } else {
-      setSelectedIds(prev => [...new Set([...prev, ...tipoIds])]);
-    }
-  };
-
-  const handleSubmit = () => {
-    onSubmit({ 
-      caracteristicasIds: selectedIds,
-      plantilla 
-    });
-  };
-
-  if (isLoading) {
+/** Dibujito de cada ficha, para elegir sin adivinar. */
+function Boceto({ valor }) {
+  if (valor === 1) {
     return (
-      <div className="bg-white rounded-lg shadow-sm p-12 flex items-center justify-center">
-        <i className="fa-solid fa-spinner fa-spin text-2xl text-gray-400"></i>
-      </div>
+      <span className="grid aspect-[16/10] w-full grid-cols-[1.5fr_1fr] gap-1.5 rounded-[14px] bg-white p-2 ring-1 ring-slate-900/5" aria-hidden="true">
+        <span className="rounded-[8px] bg-slate-300" />
+        <span className="flex flex-col gap-1 py-1">
+          <span className="h-2 w-3/4 rounded-full bg-slate-700" />
+          <span className="h-1.5 w-1/2 rounded-full bg-slate-300" />
+          <span className="mt-auto h-2 w-2/3 rounded-full bg-slate-500" />
+          <span className="h-3 w-full rounded-full bg-slate-800" />
+        </span>
+      </span>
     );
   }
+  return (
+    <span className="relative flex aspect-[16/10] w-full flex-col justify-end overflow-hidden rounded-[14px] bg-slate-800 p-2 ring-1 ring-slate-900/5" aria-hidden="true">
+      <span className="absolute inset-0 bg-gradient-to-t from-slate-950 to-slate-600" />
+      <span className="relative h-4 w-2/3 rounded-[4px] bg-white/90" />
+      <span className="relative mt-1.5 flex gap-1"><span className="h-2.5 w-10 rounded-full bg-white/60" /><span className="h-2.5 w-8 rounded-full bg-white/25" /></span>
+    </span>
+  );
+}
+
+const Step5Final = ({ data, onSubmit, onBack, existingCaracteristicas = [], currentPlantilla = 1, isSubmitting = false, submitLabel }) => {
+  const { data: caracData, isLoading } = useCaracteristicas({ activa: true });
+  const caracteristicas = caracData?.caracteristicas || [];
+  const [elegidas, setElegidas] = useState(data?.caracteristicasIds || existingCaracteristicas.map((c) => c.id) || []);
+  const [plantilla, setPlantilla] = useState(Number(data?.plantilla || currentPlantilla) === 2 ? 2 : 1);
+  const [tipo, setTipo] = useState('todos');
+
+  const porTipo = useMemo(() => TIPOS.map((t) => ({ ...t, items: caracteristicas.filter((c) => c.tipo === t.valor) })).filter((g) => g.items.length), [caracteristicas]);
+  const alternar = (id) => setElegidas((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const alternarGrupo = (items) => {
+    const ids = items.map((c) => c.id);
+    const todas = ids.every((id) => elegidas.includes(id));
+    setElegidas((p) => (todas ? p.filter((id) => !ids.includes(id)) : [...new Set([...p, ...ids])]));
+  };
+
+  if (isLoading) return <div className="h-96 animate-pulse rounded-[28px] bg-white" aria-label="Cargando" />;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900">Características y Plantilla</h3>
-        <p className="text-sm text-gray-500 mt-1">
-          Paso final: selecciona características ({selectedIds.length}) y elige la plantilla de visualización
-        </p>
-      </div>
-
-      <div className="p-6 space-y-8">
-        {/* Plantilla Selection */}
-        <div>
-          <h4 className="text-sm font-medium text-gray-900 mb-3">
-            <i className="fa-solid fa-palette mr-2"></i>
-            Plantilla de Visualización
-          </h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {PLANTILLAS.map(p => (
-              <button
-                key={p.value}
-                type="button"
-                onClick={() => setPlantilla(p.value)}
-                className={`
-                  p-4 rounded-lg border-2 text-left transition-all
-                  ${plantilla === p.value 
-                    ? 'border-gray-900 bg-gray-50 ring-2 ring-gray-900 ring-offset-2' 
-                    : 'border-gray-200 hover:border-gray-300'
-                  }
-                `}
-              >
-                <div className="w-full aspect-video bg-gray-200 rounded mb-3 flex items-center justify-center">
-                  <span className="text-2xl font-bold text-gray-400">{p.value}</span>
-                </div>
-                <p className="font-medium text-gray-900">{p.label}</p>
-                <p className="text-xs text-gray-500">{p.description}</p>
+    <Paso
+      titulo="Equipamiento y diseño"
+      nota={`${elegidas.length} características elegidas · ficha ${plantilla}`}
+      icono={ListChecks}
+      tono="bien"
+      alEnviar={(e) => { e.preventDefault(); onSubmit({ caracteristicasIds: elegidas, plantilla }); }}
+      volver={isSubmitting ? undefined : onBack}
+      siguiente={isSubmitting ? 'Guardando…' : submitLabel || 'Guardar vehículo'}
+      final
+      enviando={isSubmitting}
+    >
+      <Seccion titulo="Diseño de la ficha" nota="Los colores y la letra salen de la marca">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {FICHAS.map((f) => {
+            const si = plantilla === f.valor;
+            return (
+              <button key={f.valor} type="button" onClick={() => setPlantilla(f.valor)} aria-pressed={si}
+                className={cn('relative flex gap-4 rounded-[22px] p-3.5 text-left transition-all', si ? 'bg-white ring-2 ring-slate-900' : 'bg-slate-50 ring-1 ring-transparent hover:bg-slate-100')}>
+                <span className="w-28 shrink-0 sm:w-32"><Boceto valor={f.valor} /></span>
+                <span className="min-w-0 py-1">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><LayoutTemplate size={15} aria-hidden="true" />{f.titulo}</span>
+                  <span className="mt-1 block text-[12px] leading-snug text-slate-500">{f.detalle}</span>
+                </span>
+                {si ? <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-slate-900 text-white"><Check size={12} strokeWidth={3} aria-hidden="true" /></span> : null}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
+      </Seccion>
 
-        {/* Separator */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200"></div>
-          </div>
-          <div className="relative flex justify-center">
-            <span className="bg-white px-3 text-sm text-gray-500">Características</span>
-          </div>
-        </div>
-
-        {/* Filtro por tipo */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setFiltroTipo('')}
-            className={`px-3 py-1.5 rounded-full text-sm ${!filtroTipo ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-          >
-            Todas
-          </button>
-          {Object.keys(caracteristicasPorTipo).map(tipo => (
-            <button
-              key={tipo}
-              type="button"
-              onClick={() => setFiltroTipo(tipo)}
-              className={`px-3 py-1.5 rounded-full text-sm ${filtroTipo === tipo ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-            >
-              {TIPO_LABELS[tipo] || tipo}
-            </button>
-          ))}
-        </div>
-
-        {/* Características por tipo */}
-        <div className="space-y-6">
-          {Object.entries(caracteristicasPorTipo)
-            .filter(([tipo]) => !filtroTipo || tipo === filtroTipo)
-            .map(([tipo, cars]) => (
-              <div key={tipo}>
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">
-                    {TIPO_LABELS[tipo] || tipo}
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAllTipo(tipo)}
-                    className="text-xs text-gray-500 hover:text-gray-700"
-                  >
-                    {cars.every(c => selectedIds.includes(c.id)) 
-                      ? 'Deseleccionar todas' 
-                      : 'Seleccionar todas'
-                    }
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {cars.map(car => (
-                    <label
-                      key={car.id}
-                      className={`
-                        flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors
-                        ${selectedIds.includes(car.id) 
-                          ? 'bg-gray-100 border-2 border-gray-900' 
-                          : 'bg-gray-50 border-2 border-transparent hover:bg-gray-100'
-                        }
-                      `}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(car.id)}
-                        onChange={() => handleToggle(car.id)}
-                        className="w-4 h-4 rounded"
-                      />
-                      {car.icono && (
-                        <i className={`fa-solid ${car.icono} text-gray-500`}></i>
-                      )}
-                      <span className="text-sm text-gray-800">{car.nombre}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-        </div>
-
-        {caracteristicas.length === 0 && (
-          <div className="text-center py-8 text-gray-500">
-            <i className="fa-solid fa-list text-3xl mb-2"></i>
-            <p>No hay características disponibles</p>
-          </div>
+      <Seccion titulo="Equipamiento" nota={`${elegidas.length} de ${caracteristicas.length}`}>
+        {caracteristicas.length === 0 ? (
+          <Vacio enTarjeta icono={ListChecks} titulo="No hay características" texto="Crealas en la sección Características." accion={<BotonEnlace to="/admin/caracteristicas">Ir a Características</BotonEnlace>} />
+        ) : (
+          <>
+            <div className="-mx-6 overflow-x-auto px-6 md:mx-0 md:px-0">
+              <PildorasDeFiltro etiqueta="Tipo" valor={tipo} alCambiar={setTipo}
+                opciones={[{ valor: 'todos', texto: 'Todas' }, ...porTipo.map((g) => ({ valor: g.valor, texto: g.texto, cuenta: g.items.filter((c) => elegidas.includes(c.id)).length }))]} />
+            </div>
+            <div className="space-y-5">
+              {porTipo.filter((g) => tipo === 'todos' || g.valor === tipo).map((g) => {
+                const todas = g.items.every((c) => elegidas.includes(c.id));
+                return (
+                  <div key={g.valor} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="flex items-center gap-2 text-[13px] font-bold text-slate-700"><span className={cn('size-2 rounded-full', TONOS[g.tono].punto)} aria-hidden="true" />{g.texto}</p>
+                      <Boton tamano="chico" estilo="fantasma" onClick={() => alternarGrupo(g.items)}>{todas ? 'Quitar todas' : 'Elegir todas'}</Boton>
+                    </div>
+                    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {g.items.map((c) => {
+                        const si = elegidas.includes(c.id);
+                        return (
+                          <li key={c.id}>
+                            <button type="button" onClick={() => alternar(c.id)} aria-pressed={si}
+                              className={cn('flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-all', si ? 'bg-white ring-2 ring-slate-900' : 'bg-slate-50 ring-1 ring-transparent hover:bg-slate-100')}>
+                              <span className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] text-[13px]', TONOS[tipoDe(c.tipo).tono].suave, TONOS[tipoDe(c.tipo).tono].texto)}><i className={`fa-solid ${c.icono}`} aria-hidden="true" /></span>
+                              <span className="min-w-0 flex-1 text-[13px] font-semibold text-slate-800">{c.nombre}</span>
+                              <span className={cn('grid size-5 shrink-0 place-items-center rounded-full transition-colors', si ? 'bg-slate-900 text-white' : 'bg-white ring-1 ring-slate-300')}>{si ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : null}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
-      </div>
-
-      {/* Footer */}
-      <div className="px-6 py-4 border-t border-gray-200 flex justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={isSubmitting}
-          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50"
-        >
-          <i className="fa-solid fa-arrow-left"></i>
-          Anterior
-        </button>
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={isSubmitting}
-          className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-        >
-          {isSubmitting ? (
-            <>
-              <i className="fa-solid fa-spinner fa-spin"></i>
-              Guardando...
-            </>
-          ) : (
-            <>
-              <i className="fa-solid fa-check"></i>
-              Guardar Vehículo
-            </>
-          )}
-        </button>
-      </div>
-    </div>
+      </Seccion>
+    </Paso>
   );
 };
 

@@ -1,193 +1,112 @@
 // /src/pages/admin/CaracteristicasManage.jsx
+// Las características que se eligen para cada vehículo, agrupadas por tipo (estética bento de Manteca).
 
-import { useState } from 'react';
-import { 
-  useCaracteristicas, 
-  useDeleteCaracteristica 
-} from '../../hooks/useCaracteristicas';
-import DataTable from '../../components/admin/DataTable';
-import Modal from '../../components/common/Modal';
-import CaracteristicaForm from '../../components/admin/CaracteristicaForm';
-
-const TIPO_LABELS = {
-  seguridad: 'Seguridad',
-  confort: 'Confort',
-  tecnologia: 'Tecnología',
-  exterior: 'Exterior',
-  interior: 'Interior',
-  performance: 'Performance'
-};
+import React, { useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { ListChecks, Plus, Pencil, Trash2, AlertTriangle } from 'lucide-react';
+import { useCaracteristicas, useDeleteCaracteristica } from '../../hooks/useCaracteristicas';
+import CaracteristicaForm, { TIPOS, tipoDe } from '../../components/admin/CaracteristicaForm';
+import {
+  Escena, Grilla, Bloque, Cifra, Chip, Vacio, Boton, BotonIcono, Ventana, Aviso, Buscador, PildorasDeFiltro, TONOS, cn,
+} from '../../components/bento';
 
 const CaracteristicasManage = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [filtroTipo, setFiltroTipo] = useState('');
-  const [filtroActiva, setFiltroActiva] = useState('');
+  const [formulario, setFormulario] = useState(null);
+  const [aBorrar, setABorrar] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [tipo, setTipo] = useState('todos');
+  const { data, isLoading } = useCaracteristicas();
+  const borrar = useDeleteCaracteristica();
+  const todas = data?.caracteristicas || [];
 
-  // Construir filtros
-  const filtros = {};
-  if (filtroTipo) filtros.tipo = filtroTipo;
-  if (filtroActiva) filtros.activa = filtroActiva;
+  const filtradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return todas.filter((c) => (tipo === 'todos' || c.tipo === tipo) && (!q || c.nombre.toLowerCase().includes(q)));
+  }, [todas, busqueda, tipo]);
 
-  const { data, isLoading } = useCaracteristicas(filtros);
-  const deleteCaracteristica = useDeleteCaracteristica();
+  const grupos = TIPOS.map((t) => ({ ...t, items: filtradas.filter((c) => c.tipo === t.valor).sort((a, b) => a.nombre.localeCompare(b.nombre)) }))
+    .filter((g) => g.items.length > 0);
 
-  const caracteristicas = data?.caracteristicas || [];
-
-  const handleCreate = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleDelete = async (caracteristica) => {
-    if (window.confirm(`¿Estás seguro de eliminar la característica "${caracteristica.nombre}"?`)) {
-      await deleteCaracteristica.mutateAsync(caracteristica.id);
+  const confirmarBorrado = async () => {
+    try {
+      await borrar.mutateAsync(aBorrar.id);
+      setABorrar(null);
+    } catch {
+      toast.error('No se pudo eliminar');
     }
   };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
-
-  // Configuración de columnas
-  const columns = [
-    {
-      key: 'icono',
-      label: 'Icono',
-      width: '80px',
-      render: (row) => (
-        <div className="flex items-center justify-center">
-          <i className={`fa-solid ${row.icono} text-2xl text-gray-700`}></i>
-        </div>
-      )
-    },
-    {
-      key: 'nombre',
-      label: 'Nombre',
-      sortable: true,
-      render: (row) => (
-        <div>
-          <p className="font-semibold text-gray-900">{row.nombre}</p>
-          <p className="text-sm text-gray-500">{row.icono}</p>
-        </div>
-      )
-    },
-    {
-      key: 'tipo',
-      label: 'Tipo',
-      sortable: true,
-      width: '150px',
-      render: (row) => (
-        <span className="adm-badge adm-badge-gray">
-          {TIPO_LABELS[row.tipo]}
-        </span>
-      )
-    },
-    {
-      key: 'activa',
-      label: 'Estado',
-      sortable: true,
-      width: '120px',
-      render: (row) => (
-        <span className={`adm-badge ${row.activa ? 'adm-badge-success' : 'adm-badge-danger'}`}>
-          {row.activa ? 'Activa' : 'Inactiva'}
-        </span>
-      )
-    }
-  ];
 
   return (
-    <div>
-      {/* Header */}
-      <div className="adm-page-header">
-        <div>
-          <h1 className="adm-page-title">Gestión de Características</h1>
-          <p className="text-gray-600 mt-2">
-            Total: {caracteristicas.length} característica{caracteristicas.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="adm-page-actions">
-          <button 
-            onClick={handleCreate}
-            className="adm-btn adm-btn-primary"
-          >
-            <i className="fa-solid fa-plus"></i>
-            Nueva Característica
-          </button>
-        </div>
-      </div>
+    <Escena
+      titulo="Características"
+      subtitulo="El equipamiento que se elige para cada vehículo y se muestra en su ficha"
+      icono={ListChecks}
+      acciones={<Boton estilo="oscuro" icono={Plus} onClick={() => setFormulario({ caracteristica: null })}>Nueva característica</Boton>}
+    >
+      <Grilla>
+        <Cifra etiqueta="En total" valor={isLoading ? '—' : String(todas.length)} nota={`${todas.filter((c) => c.activa).length} activas`} icono={ListChecks} tono="bien" />
+        <Cifra etiqueta="Seguridad" valor={isLoading ? '—' : String(todas.filter((c) => c.tipo === 'seguridad').length)} nota="frenos, airbags, asistencias" icono={ListChecks} tono="mal" />
+        <Cifra etiqueta="Tecnología" valor={isLoading ? '—' : String(todas.filter((c) => c.tipo === 'tecnologia').length)} nota="pantallas y conectividad" icono={ListChecks} tono="azul" />
+        <Cifra etiqueta="Confort e interior" valor={isLoading ? '—' : String(todas.filter((c) => c.tipo === 'confort' || c.tipo === 'interior').length)} nota="lo que se disfruta adentro" icono={ListChecks} tono="violeta" />
 
-      {/* Filtros */}
-      <div className="adm-filters mb-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {/* Filtro por tipo */}
-          <div>
-            <label className="adm-form-label">Filtrar por tipo</label>
-            <select
-              value={filtroTipo}
-              onChange={(e) => setFiltroTipo(e.target.value)}
-              className="adm-form-input"
-            >
-              <option value="">Todos los tipos</option>
-              {Object.entries(TIPO_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Filtro por estado */}
-          <div>
-            <label className="adm-form-label">Filtrar por estado</label>
-            <select
-              value={filtroActiva}
-              onChange={(e) => setFiltroActiva(e.target.value)}
-              className="adm-form-input"
-            >
-              <option value="">Todas</option>
-              <option value="true">Activas</option>
-              <option value="false">Inactivas</option>
-            </select>
-          </div>
-
-          {/* Botón limpiar filtros */}
-          {(filtroTipo || filtroActiva) && (
-            <div className="flex items-end">
-              <button
-                onClick={() => {
-                  setFiltroTipo('');
-                  setFiltroActiva('');
-                }}
-                className="adm-btn adm-btn-secondary w-full"
-              >
-                <i className="fa-solid fa-filter-circle-xmark"></i>
-                Limpiar Filtros
-              </button>
+        <Bloque
+          titulo="Buscar"
+          icono={ListChecks}
+          bajoElTitulo={(
+            <div className="space-y-3">
+              <Buscador etiqueta="Buscar característica" valor={busqueda} alCambiar={setBusqueda} />
+              <div className="-mx-6 overflow-x-auto px-6 md:mx-0 md:px-0">
+                <PildorasDeFiltro etiqueta="Tipo" valor={tipo} alCambiar={setTipo}
+                  opciones={[{ valor: 'todos', texto: 'Todas', cuenta: todas.length }, ...TIPOS.map((t) => ({ valor: t.valor, texto: t.texto, cuenta: todas.filter((c) => c.tipo === t.valor).length }))]} />
+              </div>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Tabla - sin onEdit */}
-      <DataTable
-        data={caracteristicas}
-        columns={columns}
-        onDelete={handleDelete}
-        isLoading={isLoading}
-        emptyMessage="No hay características creadas"
-      />
-
-      {/* Modal - siempre para crear */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        title="Nueva Característica"
-        size="md"
-      >
-        <CaracteristicaForm
-          onSuccess={handleCloseModal}
         />
-      </Modal>
-    </div>
+
+        {isLoading ? (
+          [0, 1, 2].map((i) => <div key={i} className="h-64 animate-pulse rounded-[28px] bg-white md:col-span-3 xl:col-span-4" />)
+        ) : grupos.length === 0 ? (
+          <div className="md:col-span-6 xl:col-span-12">
+            <Vacio icono={ListChecks} titulo={todas.length ? 'Nada con esa búsqueda' : 'Todavía no hay características'}
+              texto={todas.length ? 'Probá con otra palabra o tipo.' : 'Creá la primera para elegirla en los vehículos.'} />
+          </div>
+        ) : grupos.map((g) => (
+          <Bloque key={g.valor} ancho="tercio" lleno titulo={g.texto} nota={`${g.items.length} ${g.items.length === 1 ? 'característica' : 'características'}`}
+            marca={<span className={cn('grid size-10 shrink-0 place-items-center rounded-full', TONOS[g.tono].suave, TONOS[g.tono].texto)}><ListChecks size={18} aria-hidden="true" /></span>}>
+            <ul className="space-y-0.5 px-3 md:px-4">
+              {g.items.map((c) => (
+                <li key={c.id} className={cn('group flex items-center gap-3 rounded-[16px] px-2.5 py-2 transition-colors hover:bg-slate-50', !c.activa && 'opacity-55')}>
+                  <span className={cn('grid size-9 shrink-0 place-items-center rounded-[12px] text-[14px]', TONOS[tipoDe(c.tipo).tono].suave, TONOS[tipoDe(c.tipo).tono].texto)}>
+                    <i className={`fa-solid ${c.icono}`} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold leading-snug text-slate-900">{c.nombre}</span>
+                    {!c.activa ? <Chip tono="apagado">Inactiva</Chip> : null}
+                  </span>
+                  <span className="flex shrink-0 gap-0.5 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+                    <BotonIcono icono={Pencil} etiqueta={`Editar ${c.nombre}`} onClick={() => setFormulario({ caracteristica: c })} />
+                    <BotonIcono icono={Trash2} etiqueta={`Eliminar ${c.nombre}`} estilo="cancelar" onClick={() => setABorrar(c)} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Bloque>
+        ))}
+      </Grilla>
+
+      <Ventana abierta={!!formulario} cerrar={() => setFormulario(null)} icono={ListChecks} tono="bien"
+        titulo={formulario?.caracteristica ? 'Editar característica' : 'Nueva característica'}>
+        {formulario ? <CaracteristicaForm caracteristica={formulario.caracteristica} onSuccess={() => setFormulario(null)} onCancel={() => setFormulario(null)} /> : null}
+      </Ventana>
+
+      <Ventana abierta={!!aBorrar} cerrar={() => setABorrar(null)} titulo={`¿Eliminar “${aBorrar?.nombre || ''}”?`} icono={Trash2} tono="mal">
+        <Aviso tono="mal" icono={AlertTriangle}>Se quita de todos los vehículos que la tengan. No se puede deshacer.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setABorrar(null)}>Volver</Boton>
+          <Boton estilo="peligro" icono={Trash2} onClick={confirmarBorrado} disabled={borrar.isPending} cargando={borrar.isPending}>Sí, eliminar</Boton>
+        </div>
+      </Ventana>
+    </Escena>
   );
 };
 

@@ -1,456 +1,241 @@
-// /src/pages/admin/VehiculosManage.jsx  
+// /src/pages/admin/VehiculosManage.jsx
+// Lista de vehículos con la estética bento de Manteca: cifras, filtros en píldoras y la tabla.
 
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  useVehiculos, 
-  useDeleteVehiculo,
-  useCreateVehiculo,
-  useUpdateVehiculo
-} from '../../hooks/useVehiculos';
-import { useMarcas } from '../../hooks/useMarcas';
-import DataTable from '../../components/admin/DataTable';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
-import PreviewModal from '../../components/admin/PreviewModal';
+import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import {
+  Car, Plus, Pencil, Copy, Trash2, ExternalLink, Star, CheckCircle2, PackageX, AlertTriangle, SlidersHorizontal,
+} from 'lucide-react';
+import { useVehiculos, useDeleteVehiculo, useCreateVehiculo, useUpdateVehiculo } from '../../hooks/useVehiculos';
+import { useMarcas } from '../../hooks/useMarcas';
+import {
+  Escena, Grilla, Bloque, Cifra, Chip, Vacio, Boton, BotonEnlace, BotonIcono, Tabla, Fila, Ficha, Monto,
+  Buscador, PildorasDeFiltro, Ventana, Aviso, Selector,
+} from '../../components/bento';
+import { fotoDe, nombreDe, precio, etiqueta } from './comun';
 
-const CATEGORIAS = [
-  { value: '', label: 'Todas las categorías' },
-  { value: 'sedan', label: 'Sedán' },
-  { value: 'suv', label: 'SUV' },
-  { value: 'pickup', label: 'Pickup' },
-  { value: 'hatchback', label: 'Hatchback' },
-  { value: 'coupe', label: 'Coupé' },
-  { value: 'minivan', label: 'Minivan' },
-  { value: 'deportivo', label: 'Deportivo' },
-  { value: 'otro', label: 'Otro' }
+const ORDENES = [
+  { valor: 'recientes', texto: 'Más recientes' },
+  { valor: 'precio-asc', texto: 'Menor precio' },
+  { valor: 'precio-desc', texto: 'Mayor precio' },
+  { valor: 'modelo', texto: 'Modelo (A-Z)' },
 ];
 
-const VehiculosManage = () => {
-  const navigate = useNavigate();
-  const [filtros, setFiltros] = useState({
-    marcaId: '',
-    categoria: '',
-    disponible: '',
-    destacado: '',
-    ordenar: 'createdAt-desc'
-  });
-  const [searchTerm, setSearchTerm] = useState('');
-  const [vehiculoToDelete, setVehiculoToDelete] = useState(null);
-  const [vehiculoToPreview, setVehiculoToPreview] = useState(null);
+const ordenar = (lista, orden) => {
+  const copia = [...lista];
+  if (orden === 'precio-asc') return copia.sort((a, b) => Number(a.precio) - Number(b.precio));
+  if (orden === 'precio-desc') return copia.sort((a, b) => Number(b.precio) - Number(a.precio));
+  if (orden === 'modelo') return copia.sort((a, b) => `${a.modelo} ${a.version}`.localeCompare(`${b.modelo} ${b.version}`));
+  return copia.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+};
 
-  // Queries
-  const { data: marcasData } = useMarcas({ activa: true });
-  const { data: vehiculosData, isLoading } = useVehiculos(filtros);
-  console.log('filtros:', filtros);
-console.log('vehiculosData:', vehiculosData);
-console.log('isLoading:', isLoading);
-  const deleteVehiculo = useDeleteVehiculo();
-  const createVehiculo = useCreateVehiculo();
-  const updateVehiculo = useUpdateVehiculo();
+const VehiculosManage = () => {
+  const [busqueda, setBusqueda] = useState('');
+  const [marcaId, setMarcaId] = useState('todas');
+  const [estado, setEstado] = useState('todos');
+  const [orden, setOrden] = useState('recientes');
+  const [aBorrar, setABorrar] = useState(null);
+  const [aDuplicar, setADuplicar] = useState(null);
+
+  const { data: marcasData } = useMarcas();
+  const { data: vehiculosData, isLoading } = useVehiculos({ limit: 500 });
+  const borrar = useDeleteVehiculo();
+  const crear = useCreateVehiculo();
+  const actualizar = useUpdateVehiculo();
 
   const marcas = marcasData?.marcas || [];
   const vehiculos = vehiculosData?.vehiculos || [];
 
-  // Filtrar por búsqueda local
-  const vehiculosFiltrados = vehiculos.filter(v => {
-    if (!searchTerm) return true;
-    const search = searchTerm.toLowerCase();
-    return (
-      v.modelo.toLowerCase().includes(search) ||
-      v.version.toLowerCase().includes(search) ||
-      v.marca?.nombre.toLowerCase().includes(search) ||
-      v.año.toString().includes(search)
-    );
-  });
-
-  // Handlers
-  const handleCreate = () => {
-    navigate('/admin/vehiculos/nuevo');
-  };
-
-  const handleEdit = (vehiculo) => {
-    navigate(`/admin/vehiculos/editar/${vehiculo.id}`);
-  };
-
-  const handleDelete = (vehiculo) => {
-    setVehiculoToDelete(vehiculo);
-  };
-
-  const confirmDelete = async () => {
-    if (!vehiculoToDelete) return;
-    
-    try {
-      await deleteVehiculo.mutateAsync(vehiculoToDelete.id);
-      setVehiculoToDelete(null);
-    } catch (error) {
-      console.error('Error eliminando vehículo:', error);
-    }
-  };
-
-  const handleDuplicate = async (vehiculo) => {
-    if (!window.confirm(`¿Duplicar el vehículo ${vehiculo.modelo} ${vehiculo.version}?`)) {
-      return;
-    }
-
-    try {
-      // Crear copia del vehículo sin id, imagenes, videos
-      const vehiculoCopia = {
-        marcaId: vehiculo.marcaId,
-        modelo: vehiculo.modelo,
-        version: `${vehiculo.version} (Copia)`,
-        año: vehiculo.año,
-        precio: vehiculo.precio,
-        categoria: vehiculo.categoria,
-        stock: 0,
-        disponible: false,
-        destacado: false,
-        motor: vehiculo.motor,
-        combustible: vehiculo.combustible,
-        transmision: vehiculo.transmision,
-        traccion: vehiculo.traccion,
-        puertas: vehiculo.puertas,
-        pasajeros: vehiculo.pasajeros,
-        cilindrada: vehiculo.cilindrada || '',
-        potencia: vehiculo.potencia || '',
-        torque: vehiculo.torque || '',
-        slug: `${vehiculo.slug}-copia-${Date.now()}`,
-        metaTitle: vehiculo.metaTitle || '',
-        metaDescription: vehiculo.metaDescription || ''
-      };
-
-      await createVehiculo.mutateAsync(vehiculoCopia);
-      toast.success('Vehículo duplicado exitosamente. Recuerda agregar imágenes.');
-    } catch (error) {
-      console.error('Error duplicando vehículo:', error);
-      toast.error('Error al duplicar vehículo');
-    }
-  };
-
-  const handlePreview = (vehiculo) => {
-    setVehiculoToPreview(vehiculo);
-  };
-
-  const handleFiltroChange = (key, value) => {
-    setFiltros(prev => ({ ...prev, [key]: value }));
-  };
-
-  const limpiarFiltros = () => {
-    setFiltros({
-      marcaId: '',
-      categoria: '',
-      disponible: '',
-      destacado: '',
-      ordenar: 'createdAt-desc'
+  const lista = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    const filtrada = vehiculos.filter((v) => {
+      if (marcaId !== 'todas' && String(v.marcaId) !== marcaId) return false;
+      if (estado === 'disponibles' && !v.disponible) return false;
+      if (estado === 'ocultos' && v.disponible) return false;
+      if (estado === 'destacados' && !v.destacado) return false;
+      if (estado === 'sinStock' && Number(v.stock) !== 0) return false;
+      if (!q) return true;
+      return [v.modelo, v.version, v.marca?.nombre, v.año, v.categoria].filter(Boolean).join(' ').toLowerCase().includes(q);
     });
-    setSearchTerm('');
+    return ordenar(filtrada, orden);
+  }, [vehiculos, busqueda, marcaId, estado, orden]);
+
+  const disponibles = vehiculos.filter((v) => v.disponible).length;
+  const destacados = vehiculos.filter((v) => v.destacado).length;
+  const sinStock = vehiculos.filter((v) => Number(v.stock) === 0).length;
+
+  const alternarDestacado = async (v) => {
+    try {
+      await actualizar.mutateAsync({ id: v.id, data: { destacado: !v.destacado } });
+    } catch {
+      toast.error('No se pudo cambiar el destacado');
+    }
   };
 
-  // Configuración de columnas
-  const columns = [
-        // Columna de favorito (estrella)
-        {
-          key: 'favorito',
-          label: '',
-          width: '40px',
-          render: (row) => (
-            <button
-              title={row.favorito ? 'Quitar de favoritos' : 'Marcar como favorito'}
-              onClick={async (e) => {
-                e.stopPropagation();
-                try {
-                  await updateVehiculo.mutateAsync({ id: row.id, data: { favorito: !row.favorito } });
-                } catch (err) {
-                  toast.error('Error al actualizar favorito');
-                }
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                position: 'absolute',
-                top: 8,
-                right: 8,
-                zIndex: 2
-              }}
-            >
-              <i
-                className={`fa-star fa-lg fa-solid ${row.favorito ? 'text-yellow-400' : 'text-gray-300'}`}
-                style={{ filter: row.favorito ? 'drop-shadow(0 0 2px #facc15)' : 'none' }}
-              ></i>
-            </button>
-          )
-        },
-    {
-      key: 'imagen',
-      label: 'Imagen',
-      width: '80px',
-      render: (row) => (
-        <div className="adm-vehiculo-table-image">
-          {row.imagenes && row.imagenes.length > 0 ? (
-            <img 
-              src={row.imagenes.find(img => img.esPrincipal)?.url || row.imagenes[0].url}
-              alt={row.modelo}
-            />
-          ) : (
-            <div className="adm-vehiculo-table-image-placeholder">
-              <i className="fa-solid fa-car text-gray-400"></i>
-            </div>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'vehiculo',
-      label: 'Vehículo',
-      sortable: true,
-      render: (row) => (
-        <div>
-          <p className="font-semibold text-gray-900">
-            {row.marca?.nombre?.toUpperCase()} {row.modelo}
-          </p>
-          <p className="text-sm text-gray-600">
-            {row.version} ({row.año})
-          </p>
-        </div>
-      )
-    },
-    {
-      key: 'categoria',
-      label: 'Categoría',
-      sortable: true,
-      width: '120px',
-      render: (row) => (
-        <span className="adm-badge adm-badge-gray capitalize">
-          {row.categoria}
-        </span>
-      )
-    },
-    {
-      key: 'precio',
-      label: 'Precio',
-      sortable: true,
-      width: '150px',
-      render: (row) => (
-        <span className="font-semibold text-gray-900">
-          ${parseFloat(row.precio).toLocaleString('es-AR')}
-        </span>
-      )
-    },
-    {
-      key: 'stock',
-      label: 'Stock',
-      sortable: true,
-      width: '80px',
-      render: (row) => (
-        <span className={`font-medium ${row.stock > 0 ? 'text-green-600' : 'text-red-600'}`}>
-          {row.stock}
-        </span>
-      )
-    },
-    {
-      key: 'estado',
-      label: 'Estado',
-      width: '150px',
-      render: (row) => (
-        <div className="flex flex-col gap-1">
-          <span className={`adm-badge ${row.disponible ? 'adm-badge-success' : 'adm-badge-danger'}`}>
-            {row.disponible ? 'Disponible' : 'No disponible'}
-          </span>
-          {row.destacado && (
-            <span className="adm-badge" style={{ backgroundColor: '#FCD34D', color: '#78350F' }}>
-              <i className="fa-solid fa-star mr-1"></i>
-              Destacado
-            </span>
-          )}
-        </div>
-      )
+  const confirmarBorrado = async () => {
+    if (!aBorrar) return;
+    try {
+      await borrar.mutateAsync(aBorrar.id);
+      setABorrar(null);
+    } catch {
+      toast.error('No se pudo eliminar el vehículo');
     }
+  };
+
+  const confirmarDuplicado = async () => {
+    const v = aDuplicar;
+    if (!v) return;
+    try {
+      await crear.mutateAsync({
+        marcaId: v.marcaId, modelo: v.modelo, version: `${v.version} (copia)`, año: v.año, precio: v.precio,
+        categoria: v.categoria, stock: 0, disponible: false, destacado: false, motor: v.motor, combustible: v.combustible,
+        transmision: v.transmision, traccion: v.traccion, puertas: v.puertas, pasajeros: v.pasajeros,
+        cilindrada: v.cilindrada || '', potencia: v.potencia || '', torque: v.torque || '',
+        slug: `${v.slug}-copia-${Date.now()}`, metaTitle: v.metaTitle || '', metaDescription: v.metaDescription || '',
+      });
+      toast.success('Vehículo duplicado. Queda oculto hasta que le cargues fotos.');
+      setADuplicar(null);
+    } catch {
+      toast.error('No se pudo duplicar el vehículo');
+    }
+  };
+
+  const acciones = (v) => (
+    <>
+      <BotonIcono icono={Star} etiqueta={v.destacado ? 'Quitar de más vendidos' : 'Marcar como más vendido'} onClick={() => alternarDestacado(v)}
+        estilo={v.destacado ? 'marcado' : 'fantasma'} aria-pressed={!!v.destacado} />
+      <a href={`/vehiculo/${v.slug}`} target="_blank" rel="noopener noreferrer" aria-label="Ver en la web" title="Ver en la web"
+        className="grid size-9 place-items-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 bento-tactil-44">
+        <ExternalLink size={16} aria-hidden="true" />
+      </a>
+      <BotonIcono icono={Copy} etiqueta="Duplicar" onClick={() => setADuplicar(v)} />
+      <BotonEnlace to={`/admin/vehiculos/editar/${v.id}`} tamano="chico" icono={Pencil}>Editar</BotonEnlace>
+      <BotonIcono icono={Trash2} etiqueta="Eliminar" estilo="cancelar" onClick={() => setABorrar(v)} />
+    </>
+  );
+
+  const columnas = [
+    {
+      titulo: 'Vehículo',
+      ancho: 'minmax(0,2.2fr)',
+      celda: (v) => (
+        <span className="flex w-full items-center gap-3 text-left">
+          {fotoDe(v) ? <img src={fotoDe(v)} alt="" className="h-11 w-16 shrink-0 rounded-[12px] bg-slate-100 object-cover" loading="lazy" /> : <Ficha icono={Car} />}
+          <span className="min-w-0">
+            <span className="block truncate text-[14px] font-semibold text-slate-900">{nombreDe(v)}</span>
+            <span className="block truncate text-[12px] font-normal text-slate-500">{[v.version, v.año].filter(Boolean).join(' · ')}</span>
+          </span>
+        </span>
+      ),
+    },
+    { titulo: 'Tipo', ancho: 'minmax(0,0.8fr)', celda: (v) => (v.categoria ? <Chip tono="violeta">{etiqueta(v.categoria)}</Chip> : '—') },
+    { titulo: 'Precio', ancho: 'minmax(0,0.9fr)', celda: (v) => <span className="font-display text-[15px] font-bold text-slate-900">{precio(v.precio)}</span> },
+    { titulo: 'Stock', ancho: '70px', celda: (v) => (Number(v.stock) > 0 ? v.stock : <Chip tono="mal">0</Chip>) },
+    {
+      titulo: 'Estado',
+      ancho: 'minmax(0,1fr)',
+      celda: (v) => (
+        <>
+          {v.disponible ? <Chip tono="bien">Disponible</Chip> : <Chip tono="apagado">Oculto</Chip>}
+          {v.destacado ? <Chip tono="naranja" icono={Star}>Más vendido</Chip> : null}
+        </>
+      ),
+    },
+    { titulo: 'Acciones', ancho: '260px', celda: (v) => <span className="flex items-center justify-end gap-1">{acciones(v)}</span> },
   ];
 
-  const hayFiltrosActivos = 
-    filtros.marcaId || 
-    filtros.categoria || 
-    filtros.disponible || 
-    filtros.destacado || 
-    searchTerm;
+  const hayFiltros = busqueda || marcaId !== 'todas' || estado !== 'todos';
 
   return (
-    <div>
-      {/* Header */}
-      <div className="adm-page-header">
-        <div>
-          <h1 className="adm-page-title">Gestión de Vehículos</h1>
-          <p className="text-gray-600 mt-2">
-            Total: {vehiculosFiltrados.length} vehículo{vehiculosFiltrados.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="adm-page-actions">
-          <button 
-            onClick={handleCreate}
-            className="adm-btn adm-btn-primary"
-          >
-            <i className="fa-solid fa-plus"></i>
-            Nuevo Vehículo
-          </button>
-        </div>
-      </div>
+    <Escena
+      titulo="Vehículos"
+      subtitulo="Todo lo que se publica en la web, con precio, stock y fotos"
+      icono={Car}
+      acciones={<BotonEnlace to="/admin/vehiculos/nuevo" estilo="oscuro" icono={Plus}>Nuevo vehículo</BotonEnlace>}
+    >
+      <Grilla>
+        <Cifra etiqueta="En el catálogo" valor={isLoading ? '—' : String(vehiculos.length)} nota="vehículos cargados" icono={Car} tono="azul" />
+        <Cifra etiqueta="Disponibles" valor={isLoading ? '—' : String(disponibles)} nota="se ven en la web" icono={CheckCircle2} tono="bien" />
+        <Cifra etiqueta="Más vendidos" valor={isLoading ? '—' : String(destacados)} nota="con el cartel en la web" icono={Star} tono="naranja" />
+        <Cifra etiqueta="Sin stock" valor={isLoading ? '—' : String(sinStock)} nota={sinStock ? 'revisá si siguen publicados' : 'todo con stock'} icono={PackageX} tono={sinStock ? 'mal' : 'apagado'} />
 
-      {/* Filtros */}
-      <div className="adm-filters mb-6">
-        <div className="space-y-4">
-          {/* Búsqueda */}
-          <div>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por modelo, versión, marca o año..."
-              className="adm-form-input"
-            />
-          </div>
-
-          {/* Grid de filtros */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            {/* Marca */}
-            <div>
-              <label className="adm-form-label">Marca</label>
-              <select
-                value={filtros.marcaId}
-                onChange={(e) => handleFiltroChange('marcaId', e.target.value)}
-                className="adm-form-input"
-              >
-                <option value="">Todas las marcas</option>
-                {marcas.map(marca => (
-                  <option key={marca.id} value={marca.id}>
-                    {marca.nombre?.toUpperCase()}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Categoría */}
-            <div>
-              <label className="adm-form-label">Categoría</label>
-              <select
-                value={filtros.categoria}
-                onChange={(e) => handleFiltroChange('categoria', e.target.value)}
-                className="adm-form-input"
-              >
-                {CATEGORIAS.map(cat => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Disponible */}
-            <div>
-              <label className="adm-form-label">Disponibilidad</label>
-              <select
-                value={filtros.disponible}
-                onChange={(e) => handleFiltroChange('disponible', e.target.value)}
-                className="adm-form-input"
-              >
-                <option value="">Todos</option>
-                <option value="true">Disponibles</option>
-                <option value="false">No disponibles</option>
-              </select>
-            </div>
-
-            {/* Destacado */}
-            <div>
-              <label className="adm-form-label">Destacados</label>
-              <select
-                value={filtros.destacado}
-                onChange={(e) => handleFiltroChange('destacado', e.target.value)}
-                className="adm-form-input"
-              >
-                <option value="">Todos</option>
-                <option value="true">Destacados</option>
-                <option value="false">No destacados</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Ordenar y limpiar */}
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <label className="adm-form-label">Ordenar por</label>
-              <select
-                value={filtros.ordenar}
-                onChange={(e) => handleFiltroChange('ordenar', e.target.value)}
-                className="adm-form-input"
-              >
-                <option value="createdAt-desc">Más recientes</option>
-                <option value="createdAt-asc">Más antiguos</option>
-                <option value="precio-asc">Menor precio</option>
-                <option value="precio-desc">Mayor precio</option>
-                <option value="año-desc">Año (más nuevo)</option>
-                <option value="año-asc">Año (más viejo)</option>
-                <option value="modelo-asc">Modelo (A-Z)</option>
-              </select>
-            </div>
-
-            {hayFiltrosActivos && (
-              <div className="flex items-end">
-                <button
-                  onClick={limpiarFiltros}
-                  className="adm-btn adm-btn-secondary"
-                >
-                  <i className="fa-solid fa-filter-circle-xmark"></i>
-                  Limpiar Filtros
-                </button>
+        <Bloque
+          lleno
+          titulo={`${lista.length} ${lista.length === 1 ? 'vehículo' : 'vehículos'}`}
+          nota={hayFiltros ? 'Con los filtros elegidos' : 'Los más nuevos primero'}
+          icono={SlidersHorizontal}
+          accion={hayFiltros ? <Boton tamano="chico" estilo="fantasma" onClick={() => { setBusqueda(''); setMarcaId('todas'); setEstado('todos'); }}>Limpiar filtros</Boton> : null}
+          bajoElTitulo={(
+            <div className="mb-4 space-y-3 px-6 md:px-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <Buscador etiqueta="Buscar modelo, versión o año" valor={busqueda} alCambiar={setBusqueda} />
+                <Selector id="orden" aria-label="Ordenar" value={orden} onChange={(e) => setOrden(e.target.value)} envoltorio="w-full sm:w-52" className="h-10 rounded-full bg-white text-sm ring-1 ring-slate-200">
+                  {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                </Selector>
               </div>
-            )}
-          </div>
+              <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 md:mx-0 md:flex-wrap md:px-0">
+                <PildorasDeFiltro etiqueta="Marca" valor={marcaId} alCambiar={setMarcaId}
+                  opciones={[{ valor: 'todas', texto: 'Todas las marcas' }, ...marcas.map((m) => ({ valor: String(m.id), texto: m.nombre, cuenta: vehiculos.filter((v) => v.marcaId === m.id).length }))]} />
+                <span className="mx-1 hidden w-px self-stretch bg-slate-200 md:block" aria-hidden="true" />
+                <PildorasDeFiltro etiqueta="Estado" valor={estado} alCambiar={setEstado}
+                  opciones={[{ valor: 'todos', texto: 'Todos' }, { valor: 'disponibles', texto: 'Disponibles' }, { valor: 'ocultos', texto: 'Ocultos' }, { valor: 'destacados', texto: 'Más vendidos' }, { valor: 'sinStock', texto: 'Sin stock' }]} />
+              </div>
+            </div>
+          )}
+        >
+          {isLoading ? (
+            <div className="space-y-2 px-6 pb-6">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-[16px] bg-slate-100" />)}</div>
+          ) : lista.length === 0 ? (
+            <Vacio enTarjeta icono={Car} titulo={hayFiltros ? 'Ningún vehículo con esos filtros' : 'Todavía no hay vehículos'}
+              texto={hayFiltros ? 'Probá con otra marca o limpiá la búsqueda.' : 'Cargá el primero y aparece en la web.'}
+              accion={hayFiltros ? null : <BotonEnlace to="/admin/vehiculos/nuevo" estilo="oscuro" icono={Plus}>Nuevo vehículo</BotonEnlace>} />
+          ) : (
+            <Tabla
+              etiqueta="Vehículos"
+              filas={lista}
+              clave={(v) => String(v.id)}
+              columnas={columnas}
+              apagada={(v) => !v.disponible}
+              tarjeta={(v) => (
+                <Fila
+                  key={v.id}
+                  ficha={fotoDe(v) ? <Ficha foto={fotoDe(v)} /> : <Ficha icono={Car} />}
+                  titulo={nombreDe(v)}
+                  detalle={[v.version, v.año, etiqueta(v.categoria)].filter(Boolean).join(' · ')}
+                  chips={(
+                    <>
+                      {v.disponible ? <Chip tono="bien">Disponible</Chip> : <Chip tono="apagado">Oculto</Chip>}
+                      {v.destacado ? <Chip tono="naranja" icono={Star}>Más vendido</Chip> : null}
+                      {Number(v.stock) === 0 ? <Chip tono="mal">Sin stock</Chip> : null}
+                    </>
+                  )}
+                  derecha={<Monto valor={precio(v.precio)} nota={`Stock ${v.stock ?? 0}`} />}
+                  accionesAbajo={acciones(v)}
+                />
+              )}
+            />
+          )}
+        </Bloque>
+      </Grilla>
+
+      <Ventana abierta={!!aBorrar} cerrar={() => setABorrar(null)} titulo="¿Eliminar este vehículo?" icono={Trash2} tono="mal"
+        nota={aBorrar ? `${nombreDe(aBorrar)} ${aBorrar.version || ''}` : ''}>
+        <Aviso tono="mal" icono={AlertTriangle}>Se borra de la web junto con todas sus fotos y videos. No se puede deshacer.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setABorrar(null)}>Volver</Boton>
+          <Boton estilo="peligro" icono={Trash2} onClick={confirmarBorrado} disabled={borrar.isPending} cargando={borrar.isPending}>Sí, eliminar</Boton>
         </div>
-      </div>
+      </Ventana>
 
-      {/* Tabla */}
-      <DataTable
-        data={vehiculosFiltrados}
-        columns={columns}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onDuplicate={handleDuplicate}
-        onRowClick={handlePreview}
-        isLoading={isLoading}
-        emptyMessage="No hay vehículos creados"
-      />
-
-      {/* Botón flotante de preview */}
-      {/*{vehiculosFiltrados.length > 0 && (
-        <div className="adm-preview-hint">
-          <i className="fa-solid fa-lightbulb text-blue-500 mr-2"></i>
-          Haz clic en cualquier fila para ver la vista previa del vehículo
+      <Ventana abierta={!!aDuplicar} cerrar={() => setADuplicar(null)} titulo="¿Duplicar este vehículo?" icono={Copy} tono="azul"
+        nota={aDuplicar ? `${nombreDe(aDuplicar)} ${aDuplicar.version || ''}` : ''}>
+        <Aviso icono={Copy}>Se copia la ficha técnica y el precio. La copia queda oculta y sin fotos, para que la completes antes de publicarla.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setADuplicar(null)}>Volver</Boton>
+          <Boton estilo="oscuro" icono={Copy} onClick={confirmarDuplicado} disabled={crear.isPending} cargando={crear.isPending}>Duplicar</Boton>
         </div>
-      )}*/}
-
-      {/* ConfirmDialog */}
-      <ConfirmDialog
-        isOpen={!!vehiculoToDelete}
-        onClose={() => setVehiculoToDelete(null)}
-        onConfirm={confirmDelete}
-        title="¿Eliminar vehículo?"
-        message={
-          vehiculoToDelete
-            ? `Esto eliminará permanentemente ${vehiculoToDelete.marca?.nombre?.toUpperCase()} ${vehiculoToDelete.modelo} ${vehiculoToDelete.version} y todas sus imágenes y videos de Cloudinary.`
-            : ''
-        }
-        confirmText="Sí, eliminar"
-        cancelText="Cancelar"
-        type="danger"
-      />
-
-      {/* PreviewModal */}
-      <PreviewModal
-        isOpen={!!vehiculoToPreview}
-        onClose={() => setVehiculoToPreview(null)}
-        vehiculo={vehiculoToPreview}
-      />
-    </div>
+      </Ventana>
+    </Escena>
   );
 };
 

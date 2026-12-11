@@ -1,460 +1,132 @@
-// /src/components/admin/VehiculoForm/Step4Videos.jsx 
+// /src/components/admin/VehiculoForm/Step4Videos.jsx
+// Paso 4 (opcional): hasta 3 videos, cada uno con su título (estética bento de Manteca).
 
-import { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Film, UploadCloud, Trash2, X, Plus, AlertTriangle } from 'lucide-react';
+import { Aviso, Boton, Campo, Area, Chip, cn } from '../../bento';
+import { Paso } from './Paso';
 
-const Step4Videos = ({ 
-  data, 
-  onNext, 
-  onBack, 
-  existingVideos = [],
-  onDeleteExisting,
-  isSubmitting = false 
-}) => {
+const MAX_VIDEOS = 3;
+const MAX_MB = 100;
+const peso = (b) => (b ? `${(b / (1024 * 1024)).toFixed(1)} MB` : '');
+
+const Step4Videos = ({ data, onNext, onBack, existingVideos = [], onDeleteExisting, isSubmitting = false }) => {
   const [videos, setVideos] = useState(data?.videos || []);
-  const [currentVideo, setCurrentVideo] = useState(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef(null);
+  const [actual, setActual] = useState(null); // el video elegido que falta titular
+  const [aviso, setAviso] = useState(null);
+  const [confirmarVolver, setConfirmarVolver] = useState(false);
+  const entrada = useRef(null);
+  const total = videos.length + existingVideos.length;
+  const puedeSumar = total < MAX_VIDEOS && !isSubmitting;
 
-  // Actualizar estado de subida cuando cambia isSubmitting
-  useEffect(() => {
-    setIsUploading(isSubmitting);
-  }, [isSubmitting]);
+  useEffect(() => () => { if (actual?.preview) URL.revokeObjectURL(actual.preview); }, [actual]);
 
-  const handleFileSelect = (e) => {
-    const file = e.target.files[0];
+  const elegir = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-
-    // Validar tipo de archivo
-    if (!file.type.startsWith('video/')) {
-      alert('Por favor selecciona un archivo de video válido (MP4, MOV, AVI, WebM)');
-      return;
-    }
-
-    // Validar tamaño (100MB)
-    const MAX_SIZE = 100 * 1024 * 1024; // 100MB en bytes
-    if (file.size > MAX_SIZE) {
-      alert(`El video no debe superar 100MB. Tu archivo pesa ${(file.size / (1024 * 1024)).toFixed(2)}MB`);
-      return;
-    }
-
-    // Validar cantidad máxima de videos
-    const MAX_VIDEOS = 3;
-    if (videos.length + existingVideos.length >= MAX_VIDEOS) {
-      alert(`Máximo ${MAX_VIDEOS} videos permitidos. Ya tienes ${videos.length + existingVideos.length} video(s).`);
-      return;
-    }
-
-    // Crear preview
-    setCurrentVideo({
-      file,
-      preview: URL.createObjectURL(file),
-      titulo: '',
-      descripcion: '',
-      fileName: file.name,
-      fileSize: file.size
-    });
-
-    // Limpiar input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (!file.type.startsWith('video/')) { setAviso('Elegí un archivo de video (MP4, MOV o WebM).'); return; }
+    if (file.size > MAX_MB * 1024 * 1024) { setAviso(`El video pesa ${peso(file.size)}: el máximo es ${MAX_MB} MB.`); return; }
+    if (total >= MAX_VIDEOS) { setAviso(`Ya hay ${MAX_VIDEOS} videos, que es el máximo.`); return; }
+    setAviso(null);
+    setActual({ file, preview: URL.createObjectURL(file), titulo: '', descripcion: '', fileName: file.name, fileSize: file.size });
   };
 
-  const handleAddVideo = () => {
-    // Validar título
-    if (!currentVideo || !currentVideo.titulo.trim()) {
-      alert('El título del video es requerido');
-      return;
-    }
-
-    // Validar longitud del título
-    if (currentVideo.titulo.trim().length < 3) {
-      alert('El título debe tener al menos 3 caracteres');
-      return;
-    }
-
-    if (currentVideo.titulo.trim().length > 200) {
-      alert('El título no puede superar 200 caracteres');
-      return;
-    }
-
-    const newVideo = {
-      id: `new-${Date.now()}`,
-      file: currentVideo.file,
-      preview: currentVideo.preview,
-      titulo: currentVideo.titulo.trim(),
-      descripcion: currentVideo.descripcion.trim(),
-      fileName: currentVideo.fileName,
-      fileSize: currentVideo.fileSize,
-      status: 'pending'
-    };
-
-    setVideos(prev => [...prev, newVideo]);
-    setCurrentVideo(null);
+  const agregar = () => {
+    const titulo = actual?.titulo.trim() || '';
+    if (titulo.length < 3) { setAviso('Poné un título de al menos 3 letras.'); return; }
+    setVideos((p) => [...p, { id: `new-${Date.now()}`, ...actual, titulo: titulo.slice(0, 200), descripcion: actual.descripcion.trim(), status: 'pending' }]);
+    setActual(null);
+    setAviso(null);
   };
 
-  const handleCancelCurrent = () => {
-    if (currentVideo?.preview) {
-      URL.revokeObjectURL(currentVideo.preview);
-    }
-    setCurrentVideo(null);
-  };
-
-  const handleRemoveNew = (videoId) => {
-    if (isUploading) {
-      alert('No puedes eliminar videos mientras se están subiendo');
-      return;
-    }
-
-    const videoToRemove = videos.find(v => v.id === videoId);
-    if (videoToRemove?.preview) {
-      URL.revokeObjectURL(videoToRemove.preview);
-    }
-    setVideos(prev => prev.filter(v => v.id !== videoId));
-  };
-
-  const handleNext = () => {
-    // Validación: no permitir avanzar si hay un video en edición
-    if (currentVideo) {
-      alert('Debes agregar o cancelar el video actual antes de continuar');
-      return;
-    }
-
-    // Validación: no permitir avanzar si ya se está subiendo
-    if (isUploading) {
-      alert('Por favor espera a que termine la subida de videos');
-      return;
-    }
-
+  const alEnviar = (e) => {
+    e.preventDefault();
+    if (actual) { setAviso('Agregá o descartá el video que estás titulando antes de seguir.'); return; }
     onNext({ videos });
   };
 
-  const handleBack = () => {
-    if (isUploading) {
-      alert('No puedes retroceder mientras se están subiendo videos');
-      return;
-    }
-
-    if (currentVideo) {
-      const confirmar = window.confirm('Tienes un video sin agregar. ¿Deseas retroceder de todas formas?');
-      if (!confirmar) return;
-      handleCancelCurrent();
-    }
-
-    if (videos.length > 0) {
-      const confirmar = window.confirm(`Tienes ${videos.length} video(s) pendiente(s) de subir. ¿Deseas retroceder de todas formas?`);
-      if (!confirmar) return;
-    }
-
+  const volver = () => {
+    if ((actual || videos.length > 0) && !confirmarVolver) { setConfirmarVolver(true); return; }
     onBack();
   };
 
-  const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-  };
-
-  const totalVideos = videos.length + existingVideos.length;
-  const canAddMore = totalVideos < 3 && !isUploading;
-
   return (
-    <div className="bg-white rounded-lg shadow-sm">
-      {/* Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900">Videos del Vehículo</h3>
-        <p className="text-sm text-gray-500 mt-1">
-          Opcional: sube hasta 3 videos ({totalVideos}/3)
-        </p>
-      </div>
+    <Paso
+      titulo="Videos"
+      nota={`Opcional · ${total} de ${MAX_VIDEOS}`}
+      icono={Film}
+      tono="violeta"
+      alEnviar={alEnviar}
+      volver={volver}
+      siguiente={isSubmitting ? 'Subiendo videos…' : 'Siguiente: equipamiento'}
+      enviando={isSubmitting}
+    >
+      {isSubmitting && videos.length > 0 ? <Aviso tono="azul" icono={UploadCloud}>Subiendo {videos.length} {videos.length === 1 ? 'video' : 'videos'}. Puede tardar unos minutos: no cierres la pantalla.</Aviso> : null}
 
-      <div className="p-6">
-        {/* Mensaje de subida en progreso */}
-        {isUploading && videos.length > 0 && (
-          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <div className="flex items-center gap-3">
-              <i className="fa-solid fa-spinner fa-spin text-blue-500 text-xl"></i>
-              <div>
-                <p className="text-sm font-medium text-blue-900">
-                  Subiendo {videos.length} video{videos.length > 1 ? 's' : ''} al servidor...
-                </p>
-                <p className="text-xs text-blue-600 mt-1">
-                  Esto puede tardar varios minutos dependiendo del tamaño. Por favor no cierres esta ventana.
-                </p>
-              </div>
+      {actual ? (
+        <div className="grid gap-4 rounded-[24px] bg-slate-50 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <video src={actual.preview} controls className="aspect-video w-full rounded-[18px] bg-black object-contain" />
+          <div className="space-y-3">
+            <p className="text-[12px] text-slate-500">{actual.fileName} · {peso(actual.fileSize)}</p>
+            <Campo id="video-titulo" etiqueta="Título" placeholder="Recorrida por el interior" value={actual.titulo} className="bg-white" onChange={(e) => setActual((a) => ({ ...a, titulo: e.target.value }))} />
+            <Area id="video-desc" etiqueta="Descripción (opcional)" rows={2} value={actual.descripcion} className="bg-white" onChange={(e) => setActual((a) => ({ ...a, descripcion: e.target.value }))} />
+            <div className="flex gap-2">
+              <Boton estilo="oscuro" icono={Plus} onClick={agregar}>Agregar video</Boton>
+              <Boton estilo="fantasma" onClick={() => setActual(null)}>Descartar</Boton>
             </div>
-          </div>
-        )}
-
-        {/* Existing Videos */}
-        {existingVideos.length > 0 && (
-          <div className="mb-6">
-            <h4 className="text-sm font-medium text-gray-700 mb-3">
-              Videos guardados ({existingVideos.length}):
-            </h4>
-            <div className="space-y-4">
-              {existingVideos.map(video => (
-                <div key={video.id} className="flex gap-4 p-4 bg-gray-50 rounded-lg">
-                  <div className="w-48 h-28 bg-gray-900 rounded overflow-hidden flex-shrink-0">
-                    {video.urlThumbnail ? (
-                      <img 
-                        src={video.urlThumbnail} 
-                        alt={video.titulo}
-                        className="w-full h-full object-cover" 
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <i className="fa-solid fa-video text-2xl text-gray-600"></i>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <h5 className="font-medium text-gray-900">{video.titulo}</h5>
-                    {video.descripcion && (
-                      <p className="text-sm text-gray-500 mt-1 line-clamp-2">{video.descripcion}</p>
-                    )}
-                    <div className="flex gap-4 text-xs text-gray-400 mt-2">
-                      {video.duracion && (
-                        <span>
-                          <i className="fa-solid fa-clock mr-1"></i>
-                          {Math.floor(video.duracion / 60)}:{String(video.duracion % 60).padStart(2, '0')}
-                        </span>
-                      )}
-                      {video.formato && (
-                        <span>{video.formato.toUpperCase()}</span>
-                      )}
-                      {video.esPrincipal && (
-                        <span className="text-blue-500 font-medium">
-                          <i className="fa-solid fa-star mr-1"></i>
-                          Principal
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteExisting?.(video.id)}
-                    disabled={isUploading}
-                    className="text-red-500 hover:text-red-700 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Eliminar video"
-                  >
-                    <i className="fa-solid fa-trash"></i>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* New Videos */}
-        {videos.length > 0 && (
-          <div className="mb-6">
-            <h4 className="text-sm font-medium text-gray-700 mb-3">
-              Nuevos videos a subir ({videos.length}):
-            </h4>
-            <div className="space-y-4">
-              {videos.map(video => (
-                <div key={video.id} className="flex gap-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <div className="w-48 h-28 bg-gray-900 rounded overflow-hidden flex-shrink-0">
-                    <video 
-                      src={video.preview} 
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <h5 className="font-medium text-gray-900">{video.titulo}</h5>
-                    {video.descripcion && (
-                      <p className="text-sm text-gray-500 mt-1 line-clamp-2">{video.descripcion}</p>
-                    )}
-                    <div className="flex items-center gap-3 mt-2">
-                      <span className="inline-block px-2 py-0.5 bg-blue-500 text-white text-xs rounded">
-                        <i className="fa-solid fa-clock mr-1"></i>
-                        Pendiente de subir
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {formatFileSize(video.fileSize)}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveNew(video.id)}
-                    disabled={isUploading}
-                    className="text-red-500 hover:text-red-700 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Quitar video"
-                  >
-                    <i className="fa-solid fa-xmark"></i>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Upload Zone / Current Video Form */}
-        {canAddMore && (
-          <>
-            {!currentVideo ? (
-              <div 
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-colors"
-              >
-                <i className="fa-solid fa-video text-4xl text-gray-400 mb-3"></i>
-                <p className="text-gray-700 font-medium">Haz clic para seleccionar un video</p>
-                <p className="text-sm text-gray-500 mt-1">MP4, MOV, AVI, WebM. Máximo 100MB</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="video/*"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-              </div>
-            ) : (
-              <div className="border border-gray-200 rounded-lg p-6">
-                <div className="flex gap-6">
-                  {/* Preview */}
-                  <div className="w-64 flex-shrink-0">
-                    <video 
-                      src={currentVideo.preview}
-                      controls
-                      className="w-full rounded-lg"
-                    />
-                    <div className="mt-2 space-y-1">
-                      <p className="text-xs text-gray-500">
-                        <i className="fa-solid fa-file mr-1"></i>
-                        {formatFileSize(currentVideo.fileSize)}
-                      </p>
-                      <p className="text-xs text-gray-400 truncate" title={currentVideo.fileName}>
-                        {currentVideo.fileName}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Form */}
-                  <div className="flex-1 space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Título del video <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={currentVideo.titulo}
-                        onChange={(e) => setCurrentVideo(prev => ({ ...prev, titulo: e.target.value }))}
-                        placeholder="Ej: Test drive en ruta"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-                        maxLength={200}
-                        autoFocus
-                      />
-                      <p className="text-xs text-gray-400 mt-1">
-                        {currentVideo.titulo.length}/200 caracteres
-                      </p>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Descripción (opcional)
-                      </label>
-                      <textarea
-                        value={currentVideo.descripcion}
-                        onChange={(e) => setCurrentVideo(prev => ({ ...prev, descripcion: e.target.value }))}
-                        rows={3}
-                        placeholder="Descripción breve del video"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent resize-none"
-                        maxLength={500}
-                      />
-                      <p className="text-xs text-gray-400 mt-1">
-                        {currentVideo.descripcion.length}/500 caracteres
-                      </p>
-                    </div>
-
-                    <div className="flex gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={handleCancelCurrent}
-                        className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleAddVideo}
-                        disabled={!currentVideo.titulo.trim() || currentVideo.titulo.trim().length < 3}
-                        className="px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        <i className="fa-solid fa-plus mr-2"></i>
-                        Agregar video
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Mensaje cuando se alcanza el límite */}
-        {totalVideos >= 3 && !isUploading && (
-          <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <div className="flex items-center gap-2">
-              <i className="fa-solid fa-info-circle text-yellow-600"></i>
-              <p className="text-sm text-yellow-800">
-                Has alcanzado el máximo de 3 videos permitidos
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Info Box */}
-        <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg flex gap-3">
-          <i className="fa-solid fa-lightbulb text-yellow-500 mt-0.5 flex-shrink-0"></i>
-          <div>
-            <p className="text-sm font-medium text-gray-900">Consejos para videos</p>
-            <ul className="text-sm text-gray-600 mt-1 space-y-1">
-              <li>• Graba en formato horizontal (16:9) para mejor visualización</li>
-              <li>• Mantén el video entre 30 segundos y 2 minutos</li>
-              <li>• Muestra el exterior e interior del vehículo</li>
-              <li>• Evita música con derechos de autor</li>
-              <li>• Asegúrate de tener buena iluminación y estabilidad</li>
-            </ul>
           </div>
         </div>
-      </div>
+      ) : puedeSumar ? (
+        <button type="button" onClick={() => entrada.current?.click()}
+          className="flex w-full flex-col items-center gap-2 rounded-[24px] border-2 border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center transition-colors hover:border-slate-300 hover:bg-slate-50">
+          <span className="grid size-14 place-items-center rounded-full bg-white text-slate-500 shadow-sm ring-1 ring-slate-900/5"><UploadCloud size={24} aria-hidden="true" /></span>
+          <span className="font-display text-base font-bold text-slate-900">Elegir un video</span>
+          <span className="text-[11px] text-slate-400">MP4, MOV o WebM · hasta {MAX_MB} MB · después le ponés título</span>
+        </button>
+      ) : (
+        <Aviso icono={Film}>Ya hay {MAX_VIDEOS} videos, el máximo. Borrá uno para subir otro.</Aviso>
+      )}
+      <input ref={entrada} type="file" accept="video/*" className="sr-only" onChange={elegir} />
 
-      {/* Footer */}
-      <div className="px-6 py-4 border-t border-gray-200 flex justify-between">
-        <button
-          type="button"
-          onClick={handleBack}
-          disabled={isUploading}
-          className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <i className="fa-solid fa-arrow-left"></i>
-          Anterior
-        </button>
-        <button
-          type="button"
-          onClick={handleNext}
-          disabled={isUploading || currentVideo !== null}
-          className="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-          title={currentVideo ? 'Debes agregar o cancelar el video actual' : ''}
-        >
-          {isUploading ? (
-            <>
-              <i className="fa-solid fa-spinner fa-spin"></i>
-              Subiendo videos...
-            </>
-          ) : (
-            <>
-              Siguiente: Características
-              <i className="fa-solid fa-arrow-right"></i>
-            </>
-          )}
-        </button>
-      </div>
-    </div>
+      {total > 0 ? (
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {existingVideos.map((v) => (
+            <li key={v.id} className="overflow-hidden rounded-[20px] bg-slate-50">
+              <div className="relative aspect-video bg-slate-200">
+                {v.urlThumbnail ? <img src={v.urlThumbnail} alt="" className="absolute inset-0 size-full object-cover" /> : <Film className="absolute inset-0 m-auto text-slate-400" size={28} aria-hidden="true" />}
+                <span className="absolute left-2 top-2"><Chip tono="bien" className="bg-white/95">Guardado</Chip></span>
+              </div>
+              <div className="flex items-start gap-2 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-slate-900">{v.titulo || 'Video'}</p>
+                  {v.descripcion ? <p className="line-clamp-2 text-[12px] text-slate-500">{v.descripcion}</p> : null}
+                </div>
+                {onDeleteExisting ? <button type="button" aria-label="Borrar video" onClick={() => onDeleteExisting(v.id)} className="grid size-9 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 bento-tactil-44"><Trash2 size={15} aria-hidden="true" /></button> : null}
+              </div>
+            </li>
+          ))}
+          {videos.map((v) => (
+            <li key={v.id} className={cn('overflow-hidden rounded-[20px] bg-slate-50', isSubmitting && 'animate-pulse')}>
+              <div className="relative aspect-video bg-black">
+                <video src={v.preview} className="absolute inset-0 size-full object-contain" muted />
+                <span className="absolute left-2 top-2"><Chip tono="azul" className="bg-white/95">{isSubmitting ? 'Subiendo' : 'Por subir'}</Chip></span>
+              </div>
+              <div className="flex items-start gap-2 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-slate-900">{v.titulo}</p>
+                  <p className="text-[12px] text-slate-500">{peso(v.fileSize)}</p>
+                </div>
+                {!isSubmitting ? <button type="button" aria-label="Quitar video" onClick={() => setVideos((p) => p.filter((x) => x.id !== v.id))} className="grid size-9 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 bento-tactil-44"><X size={15} aria-hidden="true" /></button> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {aviso ? <Aviso tono="mal" icono={AlertTriangle}>{aviso}</Aviso> : null}
+      {confirmarVolver ? <Aviso tono="mal" icono={AlertTriangle}>Hay videos sin subir: si volvés se pierden. Tocá “Volver” otra vez para confirmar.</Aviso> : null}
+    </Paso>
   );
 };
 

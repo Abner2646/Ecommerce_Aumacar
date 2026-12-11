@@ -19,7 +19,7 @@ const CADA = 25000;
 // "Quiero comprar"); espera a que se pase el hero. En desktop no cambia nada.
 const enHeroMovil = () => {
   if (!window.matchMedia('(max-width: 639px)').matches) return false;
-  const hero = document.querySelector('.dg-hero');
+  const hero = document.querySelector('.dg-hero, [data-hero]'); // home o portada de una marca
   return !!hero && hero.getBoundingClientRect().bottom > window.innerHeight * 0.5;
 };
 

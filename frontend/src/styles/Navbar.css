@@ -1304,3 +1304,11 @@
 .cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt { color: rgba(16, 20, 24, 0.65); }
 .cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt b { color: #16191D; }
 .cns-navbar[data-tema="dia"] .cns-navbar-ubicacion-txt i { color: rgba(16, 20, 24, 0.35); }
+
+/* Fichas de vehículo: solo el logo (sin links, ubicación ni menú) */
+.cns-navbar-container--solo-logo .cns-navbar-nav,
+.cns-navbar-container--solo-logo .cns-navbar-actions,
+.cns-navbar-container--solo-logo .cns-navbar-hamburger { display: none !important; }
+
+/* Fichas de vehículo: la barra queda arriba y se va con el scroll (no sigue ni se hace isla) */
+.cns-navbar.cns-navbar--quieta { position: absolute; }

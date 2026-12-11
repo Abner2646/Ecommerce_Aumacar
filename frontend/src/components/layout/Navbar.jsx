@@ -108,13 +108,27 @@ const Navbar = () => {
 
   // Determinar si estamos en una página de marca (para marcar "Marcas" como activo)
   const isInBrandPage = location.pathname.startsWith('/marca/');
+  // En la página de una marca, los links llevan a las secciones de ESA página (modelos, financiación, canje, por qué la marca)
+  const slugMarca = isInBrandPage ? decodeURIComponent(location.pathname.split('/')[2] || '') : '';
+  const nombreMarca = marcas.find((m) => m.slug === slugMarca)?.nombre
+    || (slugMarca ? slugMarca.charAt(0).toUpperCase() + slugMarca.slice(1) : '');
+  const secciones = isInBrandPage
+    ? [
+      { id: 'modelos', label: `Modelos ${nombreMarca}` },
+      { id: 'financiacion', label: 'Financiación' },
+      { id: 'usados', label: 'Cotizar usado' },
+      { id: 'por-que', label: `Por qué ${nombreMarca}` },
+    ]
+    : SECCIONES;
 
   // Páginas con fondo claro arriba de todo (sin hero oscuro): el navbar va en texto oscuro
   const isLightPage = location.pathname.startsWith('/comprar/');
   const [tema, setTema] = useState(isLightPage ? 'dia' : 'noche');
 
   // Isla (como Panthera): arriba de todo va a lo ancho y transparente; apenas se scrollea se encoge en una píldora de vidrio
-  const isla = useScrolled(24);
+  const enVehiculo = location.pathname.startsWith('/vehiculo/');
+  // En las fichas de vehículo la barra queda arriba: no sigue al scroll ni se vuelve isla
+  const isla = useScrolled(24) && !enVehiculo;
 
   // La barra nos sigue y cambia de color según la sección que tiene debajo
   useEffect(() => {
@@ -215,6 +229,8 @@ const Navbar = () => {
     setIsMobileMenuOpen(false);
     setIsDropdownOpen(false);
     if (location.pathname === '/' && scrollSuaveA(id)) return;
+    // En una marca, baja a la sección de esa misma página (no vuelve a la home)
+    if (location.pathname.startsWith('/marca/') && scrollSuaveA(id, 70)) return;
     navigate(`/#${id}`);
   }, [location.pathname, navigate]);
 
@@ -227,11 +243,11 @@ const Navbar = () => {
   return (
     <header
       ref={headerRef}
-      className={`cns-navbar ${isla ? 'cns-navbar--isla' : ''}`}
+      className={`cns-navbar ${isla ? 'cns-navbar--isla' : ''} ${enVehiculo ? 'cns-navbar--quieta' : ''}`}
       data-tema={tema}
       role="banner"
     >
-      <nav className="cns-navbar-container" aria-label={t('navbar.ariaLabel')}>
+      <nav className={`cns-navbar-container${location.pathname.startsWith('/vehiculo/') ? ' cns-navbar-container--solo-logo' : ''}`} aria-label={t('navbar.ariaLabel')}>
         {/* Logo */}
         {/* El logo vuelve a la intro cinematográfica del hero (Home escucha 'aumacar:intro') */}
         <Link
@@ -261,7 +277,7 @@ const Navbar = () => {
             ref={dropdownRef}
           >
             <button
-              className={getLinkClass(isInBrandPage)}
+              className={getLinkClass(false)}
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
             >
@@ -386,7 +402,7 @@ const Navbar = () => {
           </div>
 
           {/* Secciones de la home: se subrayan solo al pasar el mouse, no según la sección que se ve */}
-          {SECCIONES.map(({ id, label }) => (
+          {secciones.map(({ id, label }) => (
             <button
               key={id}
               type="button"
@@ -473,7 +489,7 @@ const Navbar = () => {
                   {marca.nombre?.toUpperCase()}
                 </a>
               ))}
-              {SECCIONES.map(({ id, label }) => (
+              {secciones.map(({ id, label }) => (
                 <button key={id} type="button" className="cns-navbar-mobile-link" onClick={() => irA(id)}>
                   {label}
                 </button>

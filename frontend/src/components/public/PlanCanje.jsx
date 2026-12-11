@@ -99,7 +99,8 @@ const armarAutos = (vehiculos) => {
 // El foco vino del teclado (con el mouse no se frena el carrusel). Navegadores viejos sin :focus-visible → no.
 const conTeclado = (el) => { try { return el.matches(':focus-visible'); } catch (e) { return false; } };
 
-function CarruselAutos() {
+// marca (opcional): nombre de la marca para mostrar solo sus autos (páginas de Subaru / Suzuki)
+function CarruselAutos({ marca }) {
   const raiz = useRef(null);
   const toque = useRef(null);
   const [vehiculos, setVehiculos] = useState(null);
@@ -117,9 +118,13 @@ function CarruselAutos() {
     return () => { vivo = false; };
   }, []);
   const autos = useMemo(() => {
-    const lista = Array.isArray(vehiculos) ? armarAutos(vehiculos) : [];
-    return lista.length ? lista : RESERVA;
-  }, [vehiculos]);
+    const deLaMarca = (a) => !marca || (a.marca || '').toLowerCase() === marca.toLowerCase();
+    const todos = Array.isArray(vehiculos) ? vehiculos : [];
+    const lista = armarAutos(marca ? todos.filter((v) => deLaMarca({ marca: v.marca?.nombre })) : todos);
+    if (lista.length) return lista;
+    const reserva = RESERVA.filter(deLaMarca);
+    return reserva.length ? reserva : RESERVA;
+  }, [vehiculos, marca]);
 
   const total = autos.length;
   const actual = estado.actual < total ? estado.actual : 0;
@@ -233,7 +238,7 @@ function CarruselAutos() {
 }
 
 // listo: la intro del home ya terminó (antes de eso los pasos no se animan, porque no se verían)
-export default function PlanCanje({ listo = true }) {
+export default function PlanCanje({ listo = true, marca }) {
   const [datos, setDatos] = useState({ marca: '', modelo: '', anio: '', km: '' });
   const set = (k) => (e) => setDatos((d) => ({ ...d, [k]: e.target.value }));
 
@@ -267,7 +272,7 @@ export default function PlanCanje({ listo = true }) {
     <section id="usados" className="dg-section dg-section--tight">
       <div className="dg-container">
         <div className="dg-canje dg-reveal">
-          <CarruselAutos />
+          <CarruselAutos marca={marca} />
 
           <div className="dg-canje-texto">
             <span className="dg-kicker">Cotizá tu usado</span>

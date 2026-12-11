@@ -144,8 +144,10 @@ module.exports = (sequelize) => {
       type: DataTypes.INTEGER,
       allowNull: false,
       defaultValue: 1,
+      // 1 = Subaru (azul) · 2 = Suzuki (roja)
       validate: {
-        min: 1
+        min: 1,
+        max: 2
       }
     }
   }, {

@@ -1,456 +1,144 @@
-// /src/components/admin/MarcaForm.jsx   
+// /src/components/admin/MarcaForm.jsx
+// Alta y edición de una marca, con la estética bento de Manteca. Va adentro de una Ventana.
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Check } from 'lucide-react';
 import { useCreateMarca, useUpdateMarca } from '../../hooks/useMarcas';
+import { Campo, Area, Interruptor, Boton, ErrorDeEnvio, SubirArchivo, cn } from '../bento';
 
-const marcaSchema = z.object({
-  nombre: z.string().min(2, 'Nombre debe tener al menos 2 caracteres'),
-  slug: z.string()
-    .min(2, 'Slug debe tener al menos 2 caracteres')
-    .regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones'),
+const esquema = z.object({
+  nombre: z.string().min(2, 'Al menos 2 letras'),
+  slug: z.string().min(2, 'Al menos 2 letras').regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones'),
   descripcion: z.string().optional(),
   activa: z.boolean(),
-  orden: z.number().min(0, 'Orden debe ser mayor o igual a 0'),
-  colorPrimario: z.string().optional(),
-  colorSecundario: z.string().optional(),
-  plantilla: z.number().min(1).max(3)
+  plantilla: z.number().min(1).max(2),
 });
 
-const MarcaForm = ({ marca, onSuccess }) => {
-  const [logoPreview, setLogoPreview] = useState(marca?.logo || null);
-  const [logoFile, setLogoFile] = useState(null);
-  const [fotoPresentacionPreview, setFotoPresentacionPreview] = useState(marca?.fotoPresentacion || null);
-  const [fotoPresentacionFile, setFotoPresentacionFile] = useState(null);
-  const [fotoDelMedioPreview, setFotoDelMedioPreview] = useState(marca?.fotoDelMedio || null);
-  const [fotoDelMedioFile, setFotoDelMedioFile] = useState(null);
-  const [videoPresentacionPreview, setVideoPresentacionPreview] = useState(marca?.videoPresentacion || null);
-  const [videoPresentacionFile, setVideoPresentacionFile] = useState(null);
-  const [videoPortadaPreview, setVideoPortadaPreview] = useState(marca?.videoPortada || null);
-  const [videoPortadaFile, setVideoPortadaFile] = useState(null);
-  
-  const createMarca = useCreateMarca();
-  const updateMarca = useUpdateMarca();
-  
-  const isEditing = !!marca;
+const aSlug = (texto) => texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/\s+/g, '-').replace(/[^\w-]+/g, '').replace(/--+/g, '-').replace(/^-+|-+$/g, '');
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    watch,
-    setValue
-  } = useForm({
-    resolver: zodResolver(marcaSchema),
-    defaultValues: marca || {
-      nombre: '',
-      slug: '',
-      descripcion: '',
-      activa: true,
-      orden: 0,
-      colorPrimario: '#000000',
-      colorSecundario: '#FFFFFF',
-      plantilla: 1
-    }
+const PLANTILLAS = [
+  { valor: 1, titulo: 'Plantilla 1 · azul', detalle: 'Como la home, en azul y con la letra de Subaru.', color: 'bg-gradient-to-br from-[#0B3A8C] to-[#2F7BF0]' },
+  { valor: 2, titulo: 'Plantilla 2 · roja', detalle: 'Como la home, en rojo y con la letra de Suzuki.', color: 'bg-gradient-to-br from-[#B5000B] to-[#FF2D2D]' },
+];
+
+/** Un archivo con su vista previa: el que ya estaba o el recién elegido. */
+const useArchivo = (inicial) => {
+  const [vista, setVista] = useState(inicial || null);
+  const [archivo, setArchivo] = useState(null);
+  const elegir = (f) => { setArchivo(f); setVista(URL.createObjectURL(f)); };
+  return { vista, archivo, elegir };
+};
+
+const MarcaForm = ({ marca, onSuccess, onCancel }) => {
+  const editando = !!marca;
+  const crear = useCreateMarca();
+  const actualizar = useUpdateMarca();
+  const [errorEnvio, setErrorEnvio] = useState(null);
+
+  const logo = useArchivo(marca?.logo);
+  const fotoPresentacion = useArchivo(marca?.fotoPresentacion);
+  const fotoDelMedio = useArchivo(marca?.fotoDelMedio);
+  const videoPortada = useArchivo(marca?.videoPortada);
+  const videoPresentacion = useArchivo(marca?.videoPresentacion);
+
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(esquema),
+    defaultValues: {
+      nombre: marca?.nombre || '',
+      slug: marca?.slug || '',
+      descripcion: marca?.descripcion || '',
+      activa: marca ? marca.activa !== false : true,
+      plantilla: Number(marca?.plantilla) === 2 ? 2 : 1,
+    },
   });
+  const plantilla = watch('plantilla');
 
-  const handleNombreChange = (e) => {
-    const value = e.target.value;
-    setValue('nombre', value);
-    
-    if (!isEditing || !marca?.slug) {
-      const slug = value
-        .toLowerCase()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/[^\w-]+/g, '')
-        .replace(/--+/g, '-')
-        .replace(/^-+/, '')
-        .replace(/-+$/, '');
-      setValue('slug', slug);
-    }
+  const alEscribirNombre = (e) => {
+    setValue('nombre', e.target.value, { shouldValidate: !!errors.nombre });
+    if (!editando || !marca?.slug) setValue('slug', aSlug(e.target.value));
   };
 
-  const handleLogoChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Por favor selecciona una imagen válida');
-        return;
-      }
-      if (file.size > 2 * 1024 * 1024) {
-        alert('La imagen no debe superar 2MB');
-        return;
-      }
-      setLogoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogoPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleFotoPresentacionChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Por favor selecciona una imagen válida');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        alert('La imagen no debe superar 5MB');
-        return;
-      }
-      setFotoPresentacionFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFotoPresentacionPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleFotoDelMedioChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Por favor selecciona una imagen válida');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        alert('La imagen no debe superar 5MB');
-        return;
-      }
-      setFotoDelMedioFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFotoDelMedioPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleVideoPresentacionChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('video/')) {
-        alert('Por favor selecciona un video válido');
-        return;
-      }
-      if (file.size > 20 * 1024 * 1024) {
-        alert('El video no debe superar 20MB');
-        return;
-      }
-      setVideoPresentacionFile(file);
-      setVideoPresentacionPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleVideoPortadaChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (!file.type.startsWith('video/')) {
-        alert('Por favor selecciona un video válido');
-        return;
-      }
-      if (file.size > 20 * 1024 * 1024) {
-        alert('El video no debe superar 20MB');
-        return;
-      }
-      setVideoPortadaFile(file);
-      setVideoPortadaPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const onSubmit = async (data) => {
-    if (!data.nombre || !data.slug) {
-      alert('Por favor completa todos los campos obligatorios');
-      return;
-    }
-
-    if (!isEditing && !logoFile) {
-      alert('Por favor selecciona un logo para la marca');
-      return;
-    }
-
+  const alGuardar = async (datos) => {
+    setErrorEnvio(null);
+    if (!editando && !logo.archivo) { setErrorEnvio('Falta el logo de la marca.'); return; }
+    const fd = new FormData();
+    fd.append('nombre', datos.nombre);
+    fd.append('slug', datos.slug);
+    if (datos.descripcion) fd.append('descripcion', datos.descripcion);
+    fd.append('activa', datos.activa);
+    fd.append('orden', marca?.orden ?? 0);
+    fd.append('colorPrimario', marca?.colorPrimario || '#000000');
+    fd.append('colorSecundario', marca?.colorSecundario || '#FFFFFF');
+    fd.append('plantilla', datos.plantilla);
+    if (logo.archivo) fd.append('logo', logo.archivo);
+    if (fotoPresentacion.archivo) fd.append('fotoPresentacion', fotoPresentacion.archivo);
+    if (fotoDelMedio.archivo) fd.append('fotoDelMedio', fotoDelMedio.archivo);
+    if (videoPresentacion.archivo) fd.append('videoPresentacion', videoPresentacion.archivo);
+    if (videoPortada.archivo) fd.append('videoPortada', videoPortada.archivo);
     try {
-      if (!data.slug || !/^[a-z0-9-]+$/.test(data.slug)) {
-        alert('Slug solo puede contener minúsculas, números y guiones');
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append('nombre', data.nombre);
-      formData.append('slug', data.slug);
-      if (data.descripcion) formData.append('descripcion', data.descripcion);
-      
-      // Campos ocultos con valores por defecto
-      formData.append('activa', true);
-      formData.append('orden', 0);
-      formData.append('colorPrimario', '#000000');
-      formData.append('colorSecundario', '#FFFFFF');
-      formData.append('plantilla', data.plantilla);
-      
-      if (logoFile) formData.append('logo', logoFile);
-      if (fotoPresentacionFile) formData.append('fotoPresentacion', fotoPresentacionFile);
-      if (fotoDelMedioFile) formData.append('fotoDelMedio', fotoDelMedioFile);
-      if (videoPresentacionFile) formData.append('videoPresentacion', videoPresentacionFile);
-      if (videoPortadaFile) formData.append('videoPortada', videoPortadaFile);
-
-      if (isEditing) {
-        await updateMarca.mutateAsync({ id: marca.id, data: formData });
-      } else {
-        await createMarca.mutateAsync(formData);
-      }
-      onSuccess();
+      if (editando) await actualizar.mutateAsync({ id: marca.id, data: fd });
+      else await crear.mutateAsync(fd);
+      onSuccess?.();
     } catch (error) {
-      let errorMsg = 'Error al crear/actualizar la marca';
-      if (error?.response?.data?.error) {
-        errorMsg = error.response.data.error;
-      } else if (error?.response?.data) {
-        errorMsg = JSON.stringify(error.response.data);
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-      alert(errorMsg);
-      console.error('Error:', error);
+      setErrorEnvio(error?.response?.data?.error || error?.response?.data?.message || error?.message || 'No se pudo guardar la marca.');
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" encType="multipart/form-data">
-      {/* Campos ocultos que se envían automáticamente */}
-      <input type="hidden" {...register('activa')} />
-      <input type="hidden" {...register('orden')} />
-      <input type="hidden" {...register('colorPrimario')} />
-      <input type="hidden" {...register('colorSecundario')} />
-      
-      {/* Foto del Medio */}
-      <div>
-        <label className="adm-form-label">Foto del Medio</label>
-        {fotoDelMedioPreview && (
-          <div className="adm-logo-preview mb-4">
-            <img src={fotoDelMedioPreview} alt="Preview foto del medio" className="adm-logo-preview-img" />
-            <button
-              type="button"
-              className="mt-2 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-              onClick={() => {
-                setFotoDelMedioPreview(null);
-                setFotoDelMedioFile(null);
-              }}
-            >Quitar imagen</button>
-          </div>
-        )}
-        {!fotoDelMedioPreview && (
-          <>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFotoDelMedioChange}
-              className="adm-file-input"
-            />
-            <p className="text-xs text-gray-500 mt-2">Formato: JPG, PNG. Máx: 5MB. Recomendado: 800x400px</p>
-          </>
-        )}
+    <form onSubmit={handleSubmit(alGuardar)} className="space-y-6" encType="multipart/form-data" noValidate>
+      <div className="grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+        <div className="w-36 sm:w-auto"><SubirArchivo etiqueta="Logo" vista={logo.vista} alElegir={logo.elegir} maxMB={2} proporcion="aspect-square" contener /></div>
+        <div className="space-y-4">
+          <Campo id="marca-nombre" etiqueta="Nombre" placeholder="Subaru" error={errors.nombre?.message} {...register('nombre')} onChange={alEscribirNombre} />
+          <Campo id="marca-slug" etiqueta="Dirección en la web" placeholder="subaru" error={errors.slug?.message} ayuda={`Se ve en aumacar…/marca/${watch('slug') || 'subaru'}`} {...register('slug')} />
+        </div>
       </div>
 
-      {/* Foto Presentación */}
-      <div>
-        <label className="adm-form-label">Foto Presentación (se ve desde la página principal)</label>
-        {fotoPresentacionPreview && (
-          <div className="adm-logo-preview mb-4">
-            <img src={fotoPresentacionPreview} alt="Preview foto presentación" className="adm-logo-preview-img" />
-            <button
-              type="button"
-              className="mt-2 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-              onClick={() => {
-                setFotoPresentacionPreview(null);
-                setFotoPresentacionFile(null);
-              }}
-            >Quitar imagen</button>
-          </div>
-        )}
-        {!fotoPresentacionPreview && (
-          <>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleFotoPresentacionChange}
-              className="adm-file-input"
-            />
-            <p className="text-xs text-gray-500 mt-2">Formato: JPG, PNG. Máx: 5MB. Recomendado: 800x400px</p>
-          </>
-        )}
+      <Area id="marca-descripcion" etiqueta="Frase de la marca" placeholder="Seguridad japonesa todo terreno" rows={3} {...register('descripcion')} />
+
+      <fieldset className="space-y-2">
+        <legend className="mb-1.5 text-[13px] font-semibold text-slate-600">Diseño de la página</legend>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {PLANTILLAS.map((p) => {
+            const elegida = Number(plantilla) === p.valor;
+            return (
+              <label key={p.valor} className={cn('relative flex cursor-pointer gap-3 rounded-[20px] p-3.5 ring-1 transition-all', elegida ? 'bg-white ring-2 ring-slate-900' : 'bg-slate-50 ring-transparent hover:bg-slate-100')}>
+                <input type="radio" className="sr-only" value={p.valor} checked={elegida} onChange={() => setValue('plantilla', p.valor)} name="plantilla" />
+                <span className={cn('size-12 shrink-0 rounded-[14px]', p.color)} aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-slate-900">{p.titulo}</span>
+                  <span className="block text-[12px] leading-snug text-slate-500">{p.detalle}</span>
+                </span>
+                {elegida ? <span className="absolute right-3 top-3 grid size-5 place-items-center rounded-full bg-slate-900 text-white"><Check size={12} strokeWidth={3} aria-hidden="true" /></span> : null}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="space-y-3">
+        <p className="text-[13px] font-semibold text-slate-600">Fotos y videos de la página</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SubirArchivo etiqueta="Video de portada" tipo="video" maxMB={20} vista={videoPortada.vista} alElegir={videoPortada.elegir} ayuda="El que se ve de fondo arriba de todo" />
+          <SubirArchivo etiqueta="Foto de portada" vista={fotoPresentacion.vista} alElegir={fotoPresentacion.elegir} ayuda="Se ve mientras carga el video" />
+          <SubirArchivo etiqueta="Video del medio" tipo="video" maxMB={20} vista={videoPresentacion.vista} alElegir={videoPresentacion.elegir} ayuda="El del bloque de tecnología" />
+          <SubirArchivo etiqueta="Foto del medio" vista={fotoDelMedio.vista} alElegir={fotoDelMedio.elegir} ayuda="La de la banda “Diseñado para cualquier terreno”" />
+        </div>
       </div>
 
-      {/* Video Presentación */}
-      <div>
-        <label className="adm-form-label">Video Presentación (se ve cuando se pone el mouse por encima en la foto de presentación)</label>
-        {videoPresentacionPreview && (
-          <div className="adm-logo-preview mb-4">
-            <video src={videoPresentacionPreview} controls className="adm-logo-preview-img" style={{ maxHeight: 200 }} />
-            <button
-              type="button"
-              className="mt-2 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-              onClick={() => {
-                setVideoPresentacionPreview(null);
-                setVideoPresentacionFile(null);
-              }}
-            >Quitar video</button>
-          </div>
-        )}
-        {!videoPresentacionPreview && (
-          <>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleVideoPresentacionChange}
-              className="adm-file-input"
-            />
-            <p className="text-xs text-gray-500 mt-2">Formato: MP4, WebM. Máx: 20MB</p>
-          </>
-        )}
-      </div>
+      <Interruptor id="marca-activa" etiqueta="Se ve en la web" detalle="Apagada, la marca y su página quedan ocultas" {...register('activa')} />
 
-      {/* Video Portada */}
-      <div>
-        <label className="adm-form-label">Video Portada (se ve cuando entras a una marca)</label>
-        {videoPortadaPreview && (
-          <div className="adm-logo-preview mb-4">
-            <video src={videoPortadaPreview} controls className="adm-logo-preview-img" style={{ maxHeight: 200 }} />
-            <button
-              type="button"
-              className="mt-2 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-              onClick={() => {
-                setVideoPortadaPreview(null);
-                setVideoPortadaFile(null);
-              }}
-            >Quitar video</button>
-          </div>
-        )}
-        {!videoPortadaPreview && (
-          <>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleVideoPortadaChange}
-              className="adm-file-input"
-            />
-            <p className="text-xs text-gray-500 mt-2">Formato: MP4, WebM. Máx: 20MB</p>
-          </>
-        )}
-      </div>
+      <ErrorDeEnvio mensaje={errorEnvio} />
 
-      {/* Logo Upload */}
-      <div>
-        <label className="adm-form-label">
-          Logo de la Marca {!isEditing && <span className="text-red-500">*</span>}
-        </label>
-        
-        {logoPreview && (
-          <div className="adm-logo-preview mb-4">
-            <img 
-              src={logoPreview} 
-              alt="Preview logo" 
-              className="adm-logo-preview-img"
-            />
-            <button
-              type="button"
-              className="mt-2 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-              onClick={() => {
-                setLogoPreview(null);
-                setLogoFile(null);
-              }}
-            >Quitar logo</button>
-          </div>
-        )}
-        {!logoPreview && (
-          <>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleLogoChange}
-              className="adm-file-input"
-            />
-            <p className="text-xs text-gray-500 mt-2">
-              Formato: JPG, PNG, SVG. Tamaño máximo: 2MB. Recomendado: 400x400px
-            </p>
-          </>
-        )}
-      </div>
-
-      {/* Nombre */}
-      <div>
-        <label className="adm-form-label">
-          Nombre <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          {...register('nombre')}
-          onChange={handleNombreChange}
-          className={`adm-form-input ${errors.nombre ? 'adm-form-input-error' : ''}`}
-          placeholder="Ej: Toyota, SUBARU"
-        />
-        {errors.nombre && (
-          <p className="adm-form-error">{String(errors.nombre.message)}</p>
-        )}
-      </div>
-
-      {/* Slug */}
-      <div>
-        <label className="adm-form-label">
-          Slug (URL) <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          {...register('slug')}
-          className={`adm-form-input ${errors.slug ? 'adm-form-input-error' : ''}`}
-          placeholder="toyota, subaru"
-        />
-        {errors.slug && (
-          <p className="adm-form-error">{String(errors.slug.message)}</p>
-        )}
-        <p className="text-xs text-gray-500 mt-2">
-          La URL será: /{watch('slug') || 'marca'}
-        </p>
-      </div>
-
-      {/* Descripción */}
-      <div>
-        <label className="adm-form-label">
-          Descripción
-        </label>
-        <textarea
-          {...register('descripcion')}
-          rows={4}
-          className="adm-form-input"
-          placeholder="Descripción breve de la marca..."
-        />
-      </div>
-
-      {/* Plantilla */}
-      <div>
-        <label className="adm-form-label">Plantilla</label>
-        <select {...register('plantilla', { valueAsNumber: true })} className="adm-form-input">
-          <option value={1}>Plantilla 1 (SUBARU)</option>
-          <option value={2}>Plantilla 2 (SUZUKI)</option>
-          <option value={3}>Plantilla 3 (Estándar) </option>
-        </select>
-        <p className="text-xs text-gray-500 mt-2">Elige el diseño que prefieras para la marca</p>
-      </div>
-
-      {/* Botones */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="adm-btn adm-btn-primary flex-1"
-        >
-          {isSubmitting ? 'Guardando...' : (isEditing ? 'Actualizar Marca' : 'Crear Marca')}
-        </button>
+      <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white/95 px-6 py-4 backdrop-blur sm:-mx-8 sm:-mb-8 sm:flex-row sm:justify-end sm:px-8">
+        {onCancel ? <Boton onClick={onCancel}>Cancelar</Boton> : null}
+        <Boton type="submit" estilo="principal" icono={Check} disabled={isSubmitting} cargando={isSubmitting}>
+          {editando ? 'Guardar cambios' : 'Crear marca'}
+        </Boton>
       </div>
     </form>
   );

@@ -76,7 +76,7 @@ const irAMarcas = () => {
 
 // Aparición al entrar en pantalla (como el Reveal de DG): sube 75px y se funde, una sola vez
 // Las tarjetas que llegan después desde la API (marcas) también se observan.
-const useReveal = () => {
+export const useReveal = () => {
   useEffect(() => {
     const raiz = document.querySelector('.dg-home');
     if (!raiz) return undefined;
@@ -104,7 +104,7 @@ const useReveal = () => {
 };
 
 // Encabezado de sección: kicker rojo + título partido con remate en degradado + bajada
-function SectionHeader({ kicker, titulo, remate = 1, bajada, dark = false }) {
+export function SectionHeader({ kicker, titulo, remate = 1, bajada, dark = false }) {
   const [a, b] = partirTitulo(titulo, remate);
   return (
     <div className={`dg-head dg-reveal ${dark ? 'dg-head--dark' : ''}`}>
@@ -305,19 +305,20 @@ function Marcas() {
 }
 
 /* ─────────────────────── 5. Por qué elegirnos ─────────────────────── */
-function Beneficios() {
+// Opcional: kicker, titulo e items propios (la página de marca lo usa para "Por qué Subaru/Suzuki")
+export function Beneficios({ id, kicker, titulo, items: itemsPropios }) {
   const { t } = useTranslation();
-  const items = [
+  const items = itemsPropios || [
     { Icon: ShieldCheck, titulo: t('home.features.warranty.title'), texto: t('home.features.warranty.description') },
     { Icon: Banknote, titulo: t('home.features.financing.title'), texto: t('home.features.financing.description') },
     { Icon: Wrench, titulo: t('home.features.service.title'), texto: t('home.features.service.description') },
   ];
   return (
-    <section className="dg-section dg-section--tight">
+    <section id={id} className="dg-section dg-section--tight">
       <div className="dg-container">
         <SectionHeader
-          kicker={t('home.features.badge')}
-          titulo={t('home.features.title')}
+          kicker={kicker || t('home.features.badge')}
+          titulo={titulo || t('home.features.title')}
         />
         {/* Una sola caja con tres columnas separadas por filetes, como las cifras de DG */}
         <div className="dg-benefits dg-reveal">

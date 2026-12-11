@@ -62,7 +62,11 @@ export const useDestacados = () => {
 };
 
 /* ─────────────────────── Modelos destacados ─────────────────────── */
-export function Destacados({ vehiculos, cargando }) {
+// En la home: los más vendidos. En la página de una marca: todos sus modelos, con otro título,
+// y el cartel "Más vendido" solo en los que lo son (cartelSoloDestacados).
+export function Destacados({
+  vehiculos, cargando, id = 'destacados', kicker = 'Los más elegidos', titulo = 'Modelos', remate = 'más vendidos', cartelSoloDestacados = false, parejo = false,
+}) {
   // Carrusel del celular: qué tarjeta se está viendo (para el contador "01 — 07")
   const carruselRef = useRef(null);
   const [actual, setActual] = useState(0);
@@ -93,18 +97,18 @@ export function Destacados({ vehiculos, cargando }) {
   const iGrande = orden.findIndex(esDestacadoGrande);
   if (iGrande > 0) orden.unshift(orden.splice(iGrande, 1)[0]);
   return (
-    <section id="destacados" className="dg-section">
+    <section id={id} className="dg-section">
       <div className="dg-container">
         <Encabezado
-          kicker="Los más elegidos"
-          titulo="Modelos"
-          remate="más vendidos"
+          kicker={kicker}
+          titulo={titulo}
+          remate={remate}
         />
         {/* Bento: el más caro grande y el resto en grilla, todos a la vista.
             En el celular es un carrusel de a una tarjeta (sin barra), con contador. */}
-        <div className="dg-cars-bento" ref={carruselRef} onScroll={alDeslizar}>
+        <div className={`dg-cars-bento ${parejo ? 'dg-cars-bento--parejo' : ''}`} ref={carruselRef} onScroll={alDeslizar}>
           {cargando && vehiculos.length === 0 && Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className={`dg-car-card dg-car-card--skeleton ${i === 0 ? 'dg-car-card--principal' : ''}`} aria-hidden="true" />
+            <div key={i} className={`dg-car-card dg-car-card--skeleton ${i === 0 && !parejo ? 'dg-car-card--principal' : ''}`} aria-hidden="true" />
           ))}
           {orden.map((v, i) => {
             const foto = v.imagenes?.find((im) => im.esPrincipal)?.url || v.imagenes?.[0]?.url;
@@ -112,13 +116,15 @@ export function Destacados({ vehiculos, cargando }) {
               <Link
                 key={v.id}
                 to={`/vehiculo/${v.slug}`}
-                className={`dg-car-card ${i === 0 ? 'dg-car-card--principal' : ''}`}
+                className={`dg-car-card ${i === 0 && !parejo ? 'dg-car-card--principal' : ''}`}
                 style={{ '--d': `${Math.min(i, 6) * 0.07}s` }}
               >
                 <div className="dg-car-media">
                   {foto && <img src={foto} alt={v.modelo} decoding="async" />}
                   <span className="dg-car-top">
-                    <span className="dg-car-badge"><i aria-hidden="true"></i>Más vendido</span>
+                    {(!cartelSoloDestacados || v.destacado)
+                      ? <span className="dg-car-badge"><i aria-hidden="true"></i>Más vendido</span>
+                      : <span />}
                     {v.marca?.nombre && <span className="dg-car-brand">{v.marca.nombre}</span>}
                   </span>
                 </div>
@@ -174,7 +180,8 @@ const FIN_VIDEO = 'https://res.cloudinary.com/domckqidv/video/upload/w_1600,f_au
 const FIN_POSTER = 'https://res.cloudinary.com/domckqidv/video/upload/so_8p,w_1600,f_auto,q_auto/v1776876107/marcas/presentacion/vapvat7eljjsydmquid6.jpg';
 const CUOTAS = [12, 18, 24, 36]; // de 12 a 36 cuotas
 
-export function Financiacion() {
+// video/poster opcionales: la página de marca pasa el mismo video de su portada
+export function Financiacion({ video = FIN_VIDEO, poster = FIN_POSTER } = {}) {
   const videoRef = useVideoEnPantalla();
   const [modeloIdx, setModeloIdx] = useState(-1); // -1: todavía no lo decidió
   // Todos los vehículos disponibles de la base (no solo los destacados)
@@ -229,7 +236,7 @@ export function Financiacion() {
     <section id="financiacion" className="dg-section dg-section--tight">
       <div className="dg-container">
         <div className="dg-f01 dg-reveal">
-          <video ref={videoRef} className="dg-f01-video" src={FIN_VIDEO} poster={FIN_POSTER}
+          <video ref={videoRef} className="dg-f01-video" src={video} poster={poster}
             muted loop playsInline preload="none" aria-hidden="true" />
           <div className="dg-f01-velo" aria-hidden="true"></div>
 

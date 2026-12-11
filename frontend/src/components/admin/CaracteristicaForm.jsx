@@ -1,215 +1,89 @@
 // /src/components/admin/CaracteristicaForm.jsx
+// Alta y edición de una característica, con la estética bento de Manteca. Va adentro de una Ventana.
 
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Check } from 'lucide-react';
 import { useCreateCaracteristica, useUpdateCaracteristica } from '../../hooks/useCaracteristicas';
+import { Campo, Selector, Interruptor, Boton, ErrorDeEnvio, cn } from '../bento';
 
-const caracteristicaSchema = z.object({
-  nombre: z.string().min(2, 'Nombre debe tener al menos 2 caracteres'),
-  icono: z.string().min(2, 'Icono es requerido'),
-  tipo: z.enum(['seguridad', 'confort', 'tecnologia', 'exterior', 'interior', 'performance'], {
-    errorMap: () => ({ message: 'Tipo inválido' })
-  }),
-  activa: z.boolean()
+export const TIPOS = [
+  { valor: 'seguridad', texto: 'Seguridad', tono: 'mal' },
+  { valor: 'confort', texto: 'Confort', tono: 'turquesa' },
+  { valor: 'tecnologia', texto: 'Tecnología', tono: 'azul' },
+  { valor: 'exterior', texto: 'Exterior', tono: 'naranja' },
+  { valor: 'interior', texto: 'Interior', tono: 'violeta' },
+  { valor: 'performance', texto: 'Performance', tono: 'cielo' },
+];
+export const tipoDe = (valor) => TIPOS.find((t) => t.valor === valor) || { valor, texto: valor || 'Sin tipo', tono: 'apagado' };
+
+// Íconos de Font Awesome: así los guarda la web y así los muestra en la ficha del vehículo.
+const ICONOS = [
+  'fa-shield-alt', 'fa-snowflake', 'fa-gauge-high', 'fa-wifi', 'fa-bluetooth', 'fa-camera', 'fa-volume-high', 'fa-sun',
+  'fa-car-side', 'fa-bolt', 'fa-mountain', 'fa-award', 'fa-key', 'fa-gears', 'fa-tachometer-alt', 'fa-window-maximize',
+  'fa-lightbulb', 'fa-mobile-screen', 'fa-temperature-half', 'fa-couch', 'fa-road', 'fa-gas-pump', 'fa-compass', 'fa-lock',
+];
+
+const esquema = z.object({
+  nombre: z.string().min(2, 'Al menos 2 letras'),
+  icono: z.string().min(2, 'Elegí un ícono'),
+  tipo: z.enum(['seguridad', 'confort', 'tecnologia', 'exterior', 'interior', 'performance']),
+  activa: z.boolean(),
 });
 
-const TIPOS_CARACTERISTICA = [
-  { value: 'seguridad', label: 'Seguridad' },
-  { value: 'confort', label: 'Confort' },
-  { value: 'tecnologia', label: 'Tecnología' },
-  { value: 'exterior', label: 'Exterior' },
-  { value: 'interior', label: 'Interior' },
-  { value: 'performance', label: 'Performance' }
-];
-
-const ICONOS_COMUNES = [
-  { value: 'fa-shield-alt', label: 'Escudo (Seguridad)' },
-  { value: 'fa-snowflake', label: 'Aire Acondicionado' },
-  { value: 'fa-gauge-high', label: 'Velocímetro' },
-  { value: 'fa-wifi', label: 'WiFi/Conectividad' },
-  { value: 'fa-bluetooth', label: 'Bluetooth' },
-  { value: 'fa-camera', label: 'Cámara' },
-  { value: 'fa-volume-high', label: 'Audio/Sonido' },
-  { value: 'fa-sun', label: 'Techo Solar' },
-  { value: 'fa-car-side', label: 'Auto (Lateral)' },
-  { value: 'fa-bolt', label: 'Potencia/Eléctrico' },
-  { value: 'fa-mountain', label: 'Todo Terreno' },
-  { value: 'fa-award', label: 'Premio/Destacado' },
-  { value: 'fa-steering-wheel', label: 'Volante' },
-  { value: 'fa-key', label: 'Llave/Encendido' },
-  { value: 'fa-gears', label: 'Engranajes/Mecánica' }
-];
-
-const CaracteristicaForm = ({ caracteristica, onSuccess }) => {
-  const createCaracteristica = useCreateCaracteristica();
-  const updateCaracteristica = useUpdateCaracteristica();
-  
-  const isEditing = !!caracteristica;
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    watch,
-    setValue
-  } = useForm({
-    resolver: zodResolver(caracteristicaSchema),
-    defaultValues: caracteristica || {
-      nombre: '',
-      icono: 'fa-shield-alt',
-      tipo: 'seguridad',
-      activa: true
-    }
+const CaracteristicaForm = ({ caracteristica, onSuccess, onCancel }) => {
+  const editando = !!caracteristica;
+  const crear = useCreateCaracteristica();
+  const actualizar = useUpdateCaracteristica();
+  const [errorEnvio, setErrorEnvio] = useState(null);
+  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(esquema),
+    defaultValues: {
+      nombre: caracteristica?.nombre || '',
+      icono: caracteristica?.icono || 'fa-shield-alt',
+      tipo: caracteristica?.tipo || 'seguridad',
+      activa: caracteristica ? caracteristica.activa !== false : true,
+    },
   });
+  const icono = watch('icono');
+  const iconos = ICONOS.includes(icono) ? ICONOS : [icono, ...ICONOS];
 
-  const iconoActual = watch('icono');
-
-  // Verificar si el icono actual está en la lista de comunes
-  const iconoEnLista = ICONOS_COMUNES.some(i => i.value === iconoActual);
-
-  const handleSelectIcono = (e) => {
-    setValue('icono', e.target.value, { shouldValidate: true });
-  };
-
-  const onSubmit = async (data) => {
+  const alGuardar = async (datos) => {
+    setErrorEnvio(null);
     try {
-      if (isEditing) {
-        await updateCaracteristica.mutateAsync({ id: caracteristica.id, data });
-      } else {
-        await createCaracteristica.mutateAsync(data);
-      }
-      onSuccess();
+      if (editando) await actualizar.mutateAsync({ id: caracteristica.id, data: datos });
+      else await crear.mutateAsync(datos);
+      onSuccess?.();
     } catch (error) {
-      console.error('Error:', error);
+      setErrorEnvio(error?.response?.data?.error || error?.response?.data?.message || 'No se pudo guardar.');
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Nombre */}
-      <div>
-        <label className="adm-form-label">
-          Nombre <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          {...register('nombre')}
-          className={`adm-form-input ${errors.nombre ? 'adm-form-input-error' : ''}`}
-          placeholder="Ej: ABS, Control de crucero"
-        />
-        {errors.nombre && (
-          <p className="adm-form-error">{errors.nombre.message}</p>
-        )}
-      </div>
-
-      {/* Tipo */}
-      <div>
-        <label className="adm-form-label">
-          Tipo <span className="text-red-500">*</span>
-        </label>
-        <select
-          {...register('tipo')}
-          className={`adm-form-input ${errors.tipo ? 'adm-form-input-error' : ''}`}
-        >
-          {TIPOS_CARACTERISTICA.map((tipo) => (
-            <option key={tipo.value} value={tipo.value}>
-              {tipo.label}
-            </option>
+    <form onSubmit={handleSubmit(alGuardar)} className="space-y-5" noValidate>
+      <Campo id="carac-nombre" etiqueta="Nombre" placeholder="Control de crucero" error={errors.nombre?.message} {...register('nombre')} />
+      <Selector id="carac-tipo" etiqueta="Tipo" error={errors.tipo?.message} {...register('tipo')}>
+        {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
+      </Selector>
+      <fieldset>
+        <legend className="mb-1.5 text-[13px] font-semibold text-slate-600">Ícono</legend>
+        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+          {iconos.map((i) => (
+            <button key={i} type="button" aria-label={i} aria-pressed={icono === i} onClick={() => setValue('icono', i, { shouldValidate: true })}
+              className={cn('grid aspect-square place-items-center rounded-[14px] text-[17px] transition-all', icono === i ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-900')}>
+              <i className={`fa-solid ${i}`} aria-hidden="true" />
+            </button>
           ))}
-        </select>
-        {errors.tipo && (
-          <p className="adm-form-error">{errors.tipo.message}</p>
-        )}
-      </div>
-
-      {/* Icono */}
-      <div>
-        <label className="adm-form-label">
-          Icono (FontAwesome) <span className="text-red-500">*</span>
-        </label>
-        
-        {/* Preview del icono seleccionado */}
-        <div className="adm-icon-preview mb-4">
-          <i className={`fa-solid ${iconoActual} text-4xl`}></i>
-          <span className="text-sm text-gray-600 ml-4">{iconoActual}</span>
         </div>
-
-        {/* Select de iconos - NO registrado, usa setValue */}
-        <select
-          value={iconoEnLista ? iconoActual : ''}
-          onChange={handleSelectIcono}
-          className="adm-form-input"
-        >
-          <option value="" disabled>
-            {iconoEnLista ? 'Seleccionar icono común...' : `Personalizado: ${iconoActual}`}
-          </option>
-          {ICONOS_COMUNES.map((icono) => (
-            <option key={icono.value} value={icono.value}>
-              {icono.label}
-            </option>
-          ))}
-        </select>
-
-        {/* Input manual - este SÍ está registrado */}
-        <div className="mt-2">
-          <input
-            type="text"
-            {...register('icono')}
-            className={`adm-form-input ${errors.icono ? 'adm-form-input-error' : ''}`}
-            placeholder="O ingresa manualmente: fa-car, fa-shield, etc."
-          />
-        </div>
-
-        {errors.icono && (
-          <p className="adm-form-error">{errors.icono.message}</p>
-        )}
-
-        <p className="text-xs text-gray-500 mt-2">
-          Busca más iconos en{' '}
-          <a 
-            href="https://fontawesome.com/icons" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-blue-600 hover:underline"
-          >
-            FontAwesome
-          </a>
-        </p>
-      </div>
-
-      {/* Activa */}
-      <div className="flex items-center">
-        <input
-          type="checkbox"
-          {...register('activa')}
-          className="adm-form-checkbox"
-          id="activa"
-        />
-        <label htmlFor="activa" className="ml-2 text-gray-700">
-          Característica activa
-        </label>
-      </div>
-
-      {/* Botones */}
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="adm-btn adm-btn-primary flex-1"
-        >
-          {isSubmitting ? (
-            <>
-              <i className="fa-solid fa-spinner fa-spin"></i>
-              Guardando...
-            </>
-          ) : (
-            <>
-              <i className="fa-solid fa-check"></i>
-              {isEditing ? 'Actualizar' : 'Crear'}
-            </>
-          )}
-        </button>
+        {errors.icono ? <p className="mt-1 text-[12px] font-semibold text-rose-600">{errors.icono.message}</p> : null}
+      </fieldset>
+      <Interruptor id="carac-activa" etiqueta="Activa" detalle="Apagada, no se puede elegir para los vehículos" {...register('activa')} />
+      <ErrorDeEnvio mensaje={errorEnvio} />
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+        {onCancel ? <Boton onClick={onCancel}>Cancelar</Boton> : null}
+        <Boton type="submit" estilo="principal" icono={Check} disabled={isSubmitting} cargando={isSubmitting}>{editando ? 'Guardar cambios' : 'Crear característica'}</Boton>
       </div>
     </form>
   );

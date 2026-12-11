@@ -1,6 +1,7 @@
 // /src/pages/admin/VehiculoCreate.jsx
 
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { Car, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { 
   useCreateVehiculo, 
@@ -10,7 +11,8 @@ import {
   useUpdateVehiculoPartial
 } from '../../hooks/useVehiculos';
 import { useAssignColoresVehiculo } from '../../hooks/useColores';
-import StepIndicator from '../../components/admin/StepIndicator';
+import { Pasos } from '../../components/admin/VehiculoForm/Pasos';
+import { Escena, Volver, Ventana, Aviso, Boton } from '../../components/bento';
 import Step1Info from '../../components/admin/VehiculoForm/Step1Info';
 import Step2Colores from '../../components/admin/VehiculoForm/Step2Colores';
 import Step3Images from '../../components/admin/VehiculoForm/Step3Images';
@@ -19,11 +21,11 @@ import Step5Final from '../../components/admin/VehiculoForm/Step5Final';
 import toast from 'react-hot-toast';
 
 const STEPS = [
-  { id: 'info', label: 'Información', description: 'Datos básicos' },
-  { id: 'colores', label: 'Colores', description: 'Colores disponibles' },
-  { id: 'images', label: 'Imágenes', description: 'Fotos del vehículo' },
-  { id: 'videos', label: 'Videos', description: 'Videos (opcional)' },
-  { id: 'final', label: 'Finalizar', description: 'Características y plantilla' }
+  { id: 'info', label: 'Datos', description: 'Marca, precio y ficha técnica' },
+  { id: 'colores', label: 'Colores', description: 'En qué colores está' },
+  { id: 'images', label: 'Fotos', description: 'Generales y por color' },
+  { id: 'videos', label: 'Videos', description: 'Opcional' },
+  { id: 'final', label: 'Equipamiento', description: 'Características y diseño' }
 ];
 
 const VehiculoCreate = () => {
@@ -32,6 +34,7 @@ const VehiculoCreate = () => {
   const [formData, setFormData] = useState({});
   const [createdVehiculoId, setCreatedVehiculoId] = useState(null);
   const [assignedColores, setAssignedColores] = useState([]);
+  const [salir, setSalir] = useState(false);
 
   // Mutations
   const createVehiculo = useCreateVehiculo();
@@ -217,11 +220,7 @@ const VehiculoCreate = () => {
   // Navigation
   const handleBack = () => setCurrentStep(prev => Math.max(1, prev - 1));
 
-  const handleCancel = () => {
-    if (window.confirm('¿Cancelar? Se perderán los datos no guardados.')) {
-      navigate('/admin/vehiculos');
-    }
-  };
+  const handleCancel = () => setSalir(true);
 
   const isSubmitting = 
     createVehiculo.isPending || 
@@ -232,23 +231,13 @@ const VehiculoCreate = () => {
     updateVehiculo.isPending;
 
   return (
-    <div className="max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Crear Nuevo Vehículo</h1>
-        <p className="text-gray-600 mt-1">Completa el proceso en 5 pasos</p>
-      </div>
-
-      {/* Step Indicator */}
-      <div className="mb-8 bg-white rounded-lg shadow-sm p-4">
-        <StepIndicator 
-          currentStep={currentStep} 
-          steps={STEPS}
-          canNavigate={!!createdVehiculoId}
-          onStepClick={handleStepClick}
-          disabledSteps={[1]}
-        />
-      </div>
+    <Escena
+      titulo="Nuevo vehículo"
+      subtitulo={createdVehiculoId ? 'Ya está guardado como borrador: completá los pasos que faltan' : 'Cinco pasos: datos, colores, fotos, videos y equipamiento'}
+      icono={Car}
+      arriba={<Volver onClick={handleCancel}>Vehículos</Volver>}
+    >
+      <Pasos pasos={STEPS} actual={currentStep} alElegir={createdVehiculoId ? handleStepClick : undefined} bloqueados={[1]} />
 
       {/* Form Steps */}
       {currentStep === 1 && (
@@ -297,7 +286,16 @@ const VehiculoCreate = () => {
           isSubmitting={isSubmitting}
         />
       )}
-    </div>
+      <Ventana abierta={salir} cerrar={() => setSalir(false)} titulo="¿Salir sin terminar?" icono={LogOut} tono="mal">
+        <Aviso tono="mal">{createdVehiculoId
+          ? 'El vehículo ya quedó guardado con lo que cargaste hasta acá; lo podés terminar después desde Editar.'
+          : 'Se pierde lo que escribiste en este paso.'}</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setSalir(false)}>Seguir cargando</Boton>
+          <Boton estilo="peligro" onClick={() => navigate('/admin/vehiculos')}>Salir</Boton>
+        </div>
+      </Ventana>
+    </Escena>
   );
 };
 

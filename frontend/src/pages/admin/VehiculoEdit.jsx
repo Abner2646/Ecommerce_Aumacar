@@ -1,6 +1,7 @@
 // /src/pages/admin/VehiculoEdit.jsx 
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Car, LogOut, Trash2, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
   useVehiculo,
@@ -13,7 +14,8 @@ import {
   useAssignCaracteristicas 
 } from '../../hooks/useVehiculos';
 import { useAssignColoresVehiculo } from '../../hooks/useColores';
-import StepIndicator from '../../components/admin/StepIndicator';
+import { Pasos } from '../../components/admin/VehiculoForm/Pasos';
+import { Escena, Volver, Ventana, Aviso, Boton, Vacio, BotonEnlace } from '../../components/bento';
 import Step1Info from '../../components/admin/VehiculoForm/Step1Info';
 import Step2Colores from '../../components/admin/VehiculoForm/Step2Colores';
 import Step3Images from '../../components/admin/VehiculoForm/Step3Images';
@@ -22,11 +24,11 @@ import Step5Final from '../../components/admin/VehiculoForm/Step5Final';
 import toast from 'react-hot-toast';
 
 const STEPS = [
-  { id: 'info', label: 'Información', description: 'Datos básicos' },
-  { id: 'colores', label: 'Colores', description: 'Colores disponibles' },
-  { id: 'images', label: 'Imágenes', description: 'Fotos del vehículo' },
-  { id: 'videos', label: 'Videos', description: 'Videos (opcional)' },
-  { id: 'final', label: 'Finalizar', description: 'Características y plantilla' }
+  { id: 'info', label: 'Datos', description: 'Marca, precio y ficha técnica' },
+  { id: 'colores', label: 'Colores', description: 'En qué colores está' },
+  { id: 'images', label: 'Fotos', description: 'Generales y por color' },
+  { id: 'videos', label: 'Videos', description: 'Opcional' },
+  { id: 'final', label: 'Equipamiento', description: 'Características y diseño' }
 ];
 
 const VehiculoEdit = () => {
@@ -34,6 +36,8 @@ const VehiculoEdit = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({});
+  const [salir, setSalir] = useState(false);
+  const [aBorrar, setABorrar] = useState(null); // { tipo: 'foto' | 'video', id }
 
   // Cargar vehículo
   const { data: vehiculoData, isLoading, refetch } = useVehiculo(id);
@@ -154,13 +158,16 @@ const VehiculoEdit = () => {
     }
   };
 
-  const handleDeleteImage = async (imagenId) => {
-    if (!window.confirm('¿Eliminar esta imagen?')) return;
+  const handleDeleteImage = (imagenId) => setABorrar({ tipo: 'foto', id: imagenId });
+
+  const confirmarBorrado = async () => {
     try {
-      await deleteImage.mutateAsync(imagenId);
+      if (aBorrar.tipo === 'foto') await deleteImage.mutateAsync(aBorrar.id);
+      else await deleteVideo.mutateAsync(aBorrar.id);
       await refetch();
+      setABorrar(null);
     } catch (error) {
-      console.error('Error eliminando imagen:', error);
+      toast.error(aBorrar.tipo === 'foto' ? 'No se pudo borrar la foto' : 'No se pudo borrar el video');
     }
   };
 
@@ -188,15 +195,7 @@ const VehiculoEdit = () => {
     }
   };
 
-  const handleDeleteVideo = async (videoId) => {
-    if (!window.confirm('¿Eliminar este video?')) return;
-    try {
-      await deleteVideo.mutateAsync(videoId);
-      await refetch();
-    } catch (error) {
-      console.error('Error eliminando video:', error);
-    }
-  };
+  const handleDeleteVideo = (videoId) => setABorrar({ tipo: 'video', id: videoId });
 
   // Step 5: Características y plantilla
   const handleFinalSubmit = async (data) => {
@@ -228,11 +227,7 @@ const VehiculoEdit = () => {
   // Navigation
   const handleBack = () => setCurrentStep(prev => Math.max(1, prev - 1));
 
-  const handleCancel = () => {
-    if (window.confirm('¿Cancelar? Los cambios no guardados se perderán.')) {
-      navigate('/admin/vehiculos');
-    }
-  };
+  const handleCancel = () => setSalir(true);
 
   const isSubmitting = 
     updateVehiculo.isPending || 
@@ -245,50 +240,29 @@ const VehiculoEdit = () => {
     assignCaracteristicas.isPending;
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <i className="fa-solid fa-spinner fa-spin text-3xl text-gray-400"></i>
-      </div>
-    );
+    return <div className="space-y-5"><div className="h-14 w-72 animate-pulse rounded-[20px] bg-white" /><div className="h-96 animate-pulse rounded-[28px] bg-white" /></div>;
   }
 
   if (!vehiculo) {
-    return (
-      <div className="text-center py-24">
-        <i className="fa-solid fa-exclamation-triangle text-5xl text-red-400 mb-4"></i>
-        <p className="text-gray-600 mb-4">Vehículo no encontrado</p>
-        <button
-          onClick={() => navigate('/admin/vehiculos')}
-          className="px-4 py-2 bg-gray-900 text-white rounded-lg"
-        >
-          Volver a vehículos
-        </button>
-      </div>
-    );
+    return <Vacio icono={Car} titulo="No encontramos ese vehículo" texto="Puede que lo hayan borrado." accion={<BotonEnlace to="/admin/vehiculos" estilo="oscuro">Volver a vehículos</BotonEnlace>} />;
   }
 
   // Preparar colores existentes
   const existingColores = vehiculo.colores || [];
 
   return (
-    <div className="max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Editar Vehículo</h1>
-        <p className="text-gray-600 mt-1">
-          {vehiculo.marca?.nombre} {vehiculo.modelo} {vehiculo.version} ({vehiculo.año})
-        </p>
-      </div>
-
-      {/* Step Indicator - siempre navegable en edición */}
-      <div className="mb-8 bg-white rounded-lg shadow-sm p-4">
-        <StepIndicator 
-          currentStep={currentStep} 
-          steps={STEPS}
-          canNavigate={true}
-          onStepClick={handleStepClick}
-        />
-      </div>
+    <Escena
+      titulo={`${vehiculo.marca?.nombre || ''} ${vehiculo.modelo}`.trim()}
+      subtitulo={[vehiculo.version, vehiculo.año].filter(Boolean).join(' · ')}
+      icono={Car}
+      arriba={<Volver onClick={handleCancel}>Vehículos</Volver>}
+      acciones={(
+        <a href={`/vehiculo/${vehiculo.slug}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-slate-800 ring-1 ring-slate-200 transition-all hover:shadow-md hover:ring-slate-300">
+          <ExternalLink size={17} aria-hidden="true" /> Ver en la web
+        </a>
+      )}
+    >
+      <Pasos pasos={STEPS} actual={currentStep} alElegir={handleStepClick} />
 
       {/* Form Steps */}
       {currentStep === 1 && (
@@ -297,6 +271,7 @@ const VehiculoEdit = () => {
           onNext={handleStep1Next}
           onCancel={handleCancel}
           isSubmitting={updateVehiculo.isPending}
+          submitLabel="Guardar y seguir"
         />
       )}
 
@@ -341,9 +316,25 @@ const VehiculoEdit = () => {
           existingCaracteristicas={vehiculo.caracteristicas || []}
           currentPlantilla={vehiculo.plantilla}
           isSubmitting={isSubmitting}
+          submitLabel="Guardar cambios"
         />
       )}
-    </div>
+      <Ventana abierta={salir} cerrar={() => setSalir(false)} titulo="¿Salir de la edición?" icono={LogOut} tono="mal">
+        <Aviso tono="mal">Los pasos que ya guardaste quedan guardados. Lo que cambiaste en este paso y no guardaste, se pierde.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setSalir(false)}>Seguir editando</Boton>
+          <Boton estilo="peligro" onClick={() => navigate('/admin/vehiculos')}>Salir</Boton>
+        </div>
+      </Ventana>
+
+      <Ventana abierta={!!aBorrar} cerrar={() => setABorrar(null)} titulo={aBorrar?.tipo === 'video' ? '¿Borrar este video?' : '¿Borrar esta foto?'} icono={Trash2} tono="mal">
+        <Aviso tono="mal" icono={AlertTriangle}>Se borra de la web y de la nube. No se puede deshacer.</Aviso>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Boton onClick={() => setABorrar(null)}>Volver</Boton>
+          <Boton estilo="peligro" icono={Trash2} onClick={confirmarBorrado} disabled={deleteImage.isPending || deleteVideo.isPending} cargando={deleteImage.isPending || deleteVideo.isPending}>Sí, borrar</Boton>
+        </div>
+      </Ventana>
+    </Escena>
   );
 };
 
