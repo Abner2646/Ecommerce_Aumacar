@@ -91,7 +91,7 @@ function App() {
               <Route path="plantilla2" element={<Plantilla2 />} />
               {/* Ruta dinámica para marcas */}
               <Route path="marca/:slug" element={
-                <Suspense fallback={<div>Cargando marca...</div>}>
+                <Suspense fallback={<main className="min-h-screen bg-[#101418]" aria-busy="true" />}>
                   <MarcaPage />
                 </Suspense>
               } />
