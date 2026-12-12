@@ -222,3 +222,14 @@
 }
 @keyframes dg-canje-fundido { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dg-canje-fundido-sale { from { opacity: 1; } to { opacity: 0; } }
+
+/* Celular: el auto va debajo del título y arriba de los pasos */
+@media (max-width: 639px) {
+  .dg-canje { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .dg-canje-texto { display: contents; }
+  .dg-canje > .dg-canje-texto > .dg-kicker { order: 1; }
+  .dg-canje-titulo { order: 2; }
+  .dg-canje-carrusel { order: 3; margin: 1.5rem auto 1.75rem; }
+  .dg-canje-pasos { order: 4; }
+  .dg-canje-form { order: 5; }
+}

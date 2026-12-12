@@ -2132,3 +2132,119 @@ body:has(.dg-wa-float) .ft-pie { padding-right: 5.5rem; }
   body:has(.dg-wa-float) .ft-pie { padding-right: 0; }
   body:has(.dg-wa-float) .ft-in { padding-bottom: 5.5rem; }
 }
+
+/* ══════════ MOBILE (solo celular) ══════════ */
+@media (max-width: 639px) {
+  /* Rótulo "Concesionario oficial · Subaru / Suzuki" en una sola fila, más chico */
+  .dg-hero-eyebrow { flex-wrap: nowrap; gap: 0.45rem; margin-bottom: 1.1rem; font-size: 0.58rem; letter-spacing: 0.14em; white-space: nowrap; }
+  .dg-hero-eyebrow-line { width: 0.75rem; flex: none; }
+  .dg-hero-eyebrow-marcas i { margin: 0 0.2rem; }
+
+  /* Los dos botones del hero en una fila */
+  .dg-hero .dg-actions { flex-direction: row; flex-wrap: nowrap; gap: 0.5rem; }
+  .dg-hero .dg-actions > .dg-hero-cta { flex: 1 1 0; min-width: 0; width: auto; }
+  .dg-hero .dg-hero-cta,
+  .dg-hero .dg-btn--gradient.dg-hero-cta,
+  .dg-hero .dg-hero-cta--wa {
+    min-height: 46px; padding: 0 0.75rem; gap: 0.45rem; justify-content: center;
+    font-size: 0.66rem; letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .dg-hero .dg-hero-cta--wa { padding-left: 0.35rem; }
+  .dg-hero .dg-hero-cta-ico { width: 1.9rem; height: 1.9rem; }
+}
+
+/* Celular: un poco más de aire vertical entre las piezas del hero */
+@media (max-width: 639px) {
+  .dg-hero-eyebrow { margin-bottom: 1.4rem; }
+  .dg-hero .dg-hero-title { margin-bottom: 0; }
+  .dg-hero .dg-hero-sub { margin-top: 1.15rem; }
+  .dg-hero .dg-actions { margin-top: 1.9rem; }
+}
+
+/* Celular: la foto de Suzuki en "Nuestras marcas" en espejo, para que el auto mire a la derecha */
+@media (max-width: 639px) {
+  .dg-home .dg-photo-card--suzuki .dg-photo-card-img,
+  .dg-home .dg-photo-card--suzuki:hover .dg-photo-card-img { transform: scaleX(-1); }
+}
+
+/* Celular: Financiación sin el párrafo debajo del título */
+@media (max-width: 639px) {
+  .dg-f01-txt .dg-sub { display: none; }
+}
+
+/* Celular: en Redes, los dos botones de seguir en una fila y debajo del teléfono */
+@media (max-width: 639px) {
+  .dg-redes-panel { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+  .dg-redes-texto { display: contents; }
+  .dg-redes-circulos { order: 1; }
+  .dg-redes-texto > .dg-h2 { order: 2; }
+  .dg-redes-texto > .dg-sub { order: 3; }
+  .dg-redes-celu { order: 4; margin-top: 2rem; }
+  .dg-redes-botones { order: 5; flex-direction: row; flex-wrap: nowrap; align-self: stretch; gap: 0.5rem; margin-top: 1.75rem; }
+  .dg-redes-botones .dg-btn { flex: 1 1 0; min-width: 0; width: auto; padding-left: 0.75rem; padding-right: 0.75rem; font-size: 0.72rem; white-space: nowrap; }
+}
+
+/* Celular: círculos de las historias más chicos */
+@media (max-width: 639px) {
+  .dg-redes-circulos { gap: 0.6rem; margin-bottom: 1.5rem; }
+  .dg-redes-circ { gap: 0.4rem; }
+  .dg-redes-aro { width: 3.6rem; height: 3.6rem; }
+  .dg-redes-nombre { font-size: 0.62rem; }
+}
+@media (max-width: 639px) {
+  .dg-redes-botones .dg-btn { font-size: 0.62rem; letter-spacing: 0.02em; gap: 0.4rem; }
+  .dg-redes-botones .dg-btn svg { width: 15px; height: 15px; flex: none; }
+}
+
+/* Celular: 4 historias, más grandes, ocupando justo el ancho */
+@media (max-width: 639px) {
+  .dg-redes-circulos { align-self: stretch; justify-content: space-between; gap: 0; overflow: visible; padding: 0.35rem 0 0.5rem; }
+  .dg-redes-circ { flex: 0 0 23%; }
+  .dg-redes-aro { width: min(4.75rem, 21vw); height: min(4.75rem, 21vw); }
+  .dg-redes-nombre { font-size: 0.7rem; }
+}
+
+/* ══════════ Financiación en celular: comprimida ══════════ */
+@media (max-width: 639px) {
+  .dg-f01 { border-radius: 1.4rem; }
+  .dg-f01-in { gap: 1.1rem; padding: 1.5rem 1rem 1rem; }
+  .dg-f01 .dg-f01-txt .dg-kicker { font-size: 0.6rem; letter-spacing: 0.22em; margin-bottom: 0.4rem; }
+  /* Título en una sola línea */
+  .dg-f01 .dg-f01-titulo { font-size: 2.1rem; line-height: 1; letter-spacing: -0.03em; }
+  .dg-f01 .dg-f01-titulo br { display: none; }
+
+  /* Panel: modelo arriba, anticipo y cuotas lado a lado, resultado y botón en una fila */
+  .dg-f01-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.85rem 0.9rem; padding: 0.95rem; border-radius: 1.1rem; }
+  .dg-f01-panel > .dg-f01-campo:first-child,
+  .dg-f01-panel > .dg-f01-res,
+  .dg-f01-panel > :not(.dg-f01-campo):not(.dg-f01-res) { grid-column: 1 / -1; }
+  .dg-f01-campo { gap: 0.4rem; }
+  .dg-f01-lb { font-size: 0.56rem; letter-spacing: 0.14em; }
+  .dg-f01-fila b { font-size: 0.92rem; }
+  .dg-f01-sel-btn { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+  .dg-f01-sel-val b { font-size: 0.85rem; }
+  .dg-f01-sel-val small { font-size: 0.68rem; }
+
+  .dg-f01-res { grid-template-columns: minmax(0, 1fr) auto !important; gap: 0.75rem; padding-top: 0.8rem; }
+  .dg-f01-monto { font-size: 1.3rem; }
+  .dg-f01-res small { font-size: 0.62rem; }
+  .dg-f01-btn { width: auto !important; height: 2.5rem; padding: 0 0.95rem; font-size: 0.62rem; }
+}
+@media (max-width: 639px) {
+  /* Anticipo y Cuotas uno debajo del otro */
+  .dg-f01-panel > .dg-f01-campo { grid-column: 1 / -1; }
+}
+
+/* Celular: el desplegable de modelos se abre dentro del panel (antes lo recortaba la tarjeta) */
+@media (max-width: 639px) {
+  .dg-f01-sel-btn { min-height: 3rem; padding: 0.45rem 0.85rem; border-radius: 0.85rem; }
+  .dg-f01-lista {
+    position: static; margin-top: 0.45rem; max-height: 16rem; padding: 0.3rem;
+    border-radius: 0.85rem; background: #15181D; box-shadow: none;
+  }
+  .dg-f01-op { padding: 0.55rem 0.65rem; border-radius: 0.6rem; gap: 0.6rem; }
+  .dg-f01-op b { font-size: 0.82rem; }
+  .dg-f01-op small { font-size: 0.66rem; }
+  .dg-f01-op em { font-size: 0.75rem; }
+  .dg-f01-grupo { padding: 0.65rem 0.65rem 0.25rem; font-size: 0.56rem; }
+}

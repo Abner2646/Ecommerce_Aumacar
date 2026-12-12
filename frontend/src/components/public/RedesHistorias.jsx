@@ -57,9 +57,11 @@ const IconoFacebook = () => (
 );
 
 export default function RedesHistorias({ vehiculos = [] }) {
-  const historias = HISTORIAS;
+  // En el celular van 4 historias (sin "Novedades"), para que entren justas en una fila
+  const [esCelu] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
+  const historias = esCelu ? HISTORIAS.filter((x) => x.id !== 'novedades') : HISTORIAS;
   // El celular arranca mostrando la historia de Suzuki (después sigue el orden normal)
-  const [actual, setActual] = useState(() => Math.max(0, HISTORIAS.findIndex((x) => x.id === 'suzuki')));
+  const [actual, setActual] = useState(() => Math.max(0, historias.findIndex((x) => x.id === 'suzuki')));
   const [segmento, setSegmento] = useState(0);
   const [videoFallo, setVideoFallo] = useState(false);
   const [visible, setVisible] = useState(false);

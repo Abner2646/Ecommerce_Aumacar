@@ -59,3 +59,10 @@
 /* Botón principal de la portada, en el color de la marca */
 .dg-marca .dg-hero .dg-btn--gradient.dg-hero-cta { background: var(--dg-accent); border-color: transparent; color: #FFFFFF; box-shadow: 0 18px 36px -14px var(--dg-accent-glow); }
 .dg-marca .dg-hero .dg-btn--gradient.dg-hero-cta:hover { background: var(--dg-gradient-hover); }
+
+/* Celular: al entrar a una marca no se muestra la foto; el hero espera oscuro y arranca directo el video */
+@media (max-width: 639px) {
+  .dg-marca .dg-hero-media { background: #0B0D10; }
+  .dg-marca .dg-hero-media:has(.dg-hero-video) > img.dg-hero-img { display: none; }
+  .dg-marca .dg-hero-video { transition-duration: 0.35s; }
+}

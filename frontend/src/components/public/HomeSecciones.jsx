@@ -244,7 +244,7 @@ export function Financiacion({ video = FIN_VIDEO, poster = FIN_POSTER } = {}) {
             <div className="dg-f01-txt">
               <span className="dg-kicker dg-kicker--dark">Financiación</span>
               {/* R09 · Título protagonista: el título grande en dos líneas y la bajada (sin puntos) */}
-              <h2 className="dg-h2 dg-h2--dark dg-h2--left dg-f01-titulo">Tu 0km<br />en <span className="dg-accent-text">cuotas</span></h2>
+              <h2 className="dg-h2 dg-h2--dark dg-h2--left dg-f01-titulo">Tu 0km{' '}<br />en <span className="dg-accent-text">cuotas</span></h2>
               <p className="dg-sub dg-sub--dark dg-sub--left">
                 Contanos qué modelo te interesa y cómo te gustaría pagarlo. Un asesor te muestra las
                 opciones de financiación disponibles para tu caso.

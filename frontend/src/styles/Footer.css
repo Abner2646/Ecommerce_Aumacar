@@ -586,3 +586,46 @@
   .ft-links { gap: 0.1rem; }
   .ft-links a { min-height: 2.5rem; }
 }
+
+/* ══════════ FOOTER EN CELULAR: sin navegación, más compacto y en tarjetas ══════════ */
+@media (max-width: 639px) {
+  .ft-in { padding: 3rem 1.1rem 1.5rem; }
+  .ft-cols { display: flex; flex-direction: column; gap: 1.1rem; }
+  .ft-col--nav { display: none; }
+
+  /* Marca centrada */
+  .ft-col--marca { order: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding-bottom: 0.6rem; }
+  .ft-lockup img { height: 1.8rem; }
+  .ft-lockup span { font-size: 1.5rem; }
+  .ft-frase { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.55; max-width: 16rem; }
+  .ft-redes { margin-top: 1rem; gap: 0.5rem; }
+  .ft-redes a { width: 2.5rem; height: 2.5rem; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+
+  .ft-h { margin: 0 0 0.75rem; font-size: 0.62rem; letter-spacing: 0.22em; }
+
+  /* Contacto: tarjetas a todo el ancho */
+  .ft-col--contacto { order: 1; }
+  .ft-contacto { gap: 0.5rem; }
+  .ft-contacto li { display: block; }
+  .ft-contacto a {
+    display: flex; width: 100%; box-sizing: border-box; padding: 0.7rem 0.85rem; gap: 0.8rem;
+    border-radius: 1rem; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.9rem; color: #FFFFFF;
+  }
+  .ft-contacto a::after { content: '›'; margin-left: auto; color: rgba(255, 255, 255, 0.35); font-size: 1.3rem; line-height: 1; }
+  .ft-c-ico { width: 2.3rem; height: 2.3rem; border-radius: 0.7rem; }
+  .ft-c-txt small { font-size: 0.64rem; }
+
+  /* Horario: una tarjeta con día y hora en la misma fila */
+  .ft-col--horas { order: 2; }
+  .ft-horas { gap: 0; padding: 0.35rem 0.95rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .ft-horas > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-left: 0; }
+  .ft-horas > div + div { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .ft-horas dt { font-size: 0.85rem; }
+  .ft-horas dd { margin: 0; font-size: 0.82rem; text-align: right; }
+  .ft-horas > div.es-hoy dd { color: #FFFFFF; font-weight: 600; }
+  .ft-hoy { padding: 0.1rem 0.45rem; border-radius: 999px; background: #FFFFFF; color: #0B0C0E; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* Línea legal centrada */
+  .ft-pie { flex-direction: column; align-items: center; text-align: center; gap: 0.25rem; margin-top: 2rem; padding-top: 1.1rem; font-size: 0.7rem; }
+}

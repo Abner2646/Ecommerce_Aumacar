@@ -60,7 +60,7 @@ function Portada({ marca }) {
       <div className="dg-hero-sticky">
         <div className="dg-hero-media" aria-hidden="true">
           {marca.fotoPresentacion && <img src={cld(marca.fotoPresentacion, 1920)} alt="" className="dg-hero-img" />}
-          {marca.videoPortada && <video ref={videoRef} src={marca.videoPortada} className="dg-hero-img dg-hero-video" autoPlay muted playsInline loop />}
+          {marca.videoPortada && <video ref={videoRef} src={marca.videoPortada} className="dg-hero-img dg-hero-video" autoPlay muted playsInline loop preload="auto" />}
         </div>
         <div className="dg-hero-veil" aria-hidden="true"></div>
         <div className="dg-hero-scrim" aria-hidden="true"></div>
