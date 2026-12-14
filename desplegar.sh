@@ -11,5 +11,9 @@ git pull origin main
 echo "🐳 Reconstruyendo contenedores Docker..."
 docker compose up -d --build
 
+# 3. Reiniciar nginx: si no, sigue apuntando a los contenedores viejos y la web da 502
+echo "🔁 Reiniciando nginx..."
+docker compose restart nginx
+
 echo "✅ Despliegue completado con éxito."
-echo "📡 El sistema está aplicando migraciones y seeders en segundo plano..."
+echo "📡 El backend aplica las migraciones al arrancar."
