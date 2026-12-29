@@ -8,7 +8,8 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "${DB_PORT}:5432"
+      # Solo desde el servidor: con el puerto abierto, a la base se llegaba desde internet.
+      - "127.0.0.1:${DB_PORT}:5432"
     volumes:
       - aumacar_postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
