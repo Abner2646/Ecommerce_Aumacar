@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Gauge, Car, Tag, ListChecks, Palette, Users, LogOut, Menu, X, ExternalLink } from 'lucide-react';
+import { Gauge, Car, Tag, ListChecks, Palette, Users, MessagesSquare, LogOut, Menu, X, ExternalLink } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { cn } from '../utils';
 
@@ -15,6 +15,8 @@ const GRUPOS = [
       { to: '/admin/colores', texto: 'Colores', icono: Palette },
     ],
   },
+  // El CRM es otro sistema, que corre en /admin/crm: se entra con un link común, no con el router del panel.
+  { titulo: 'Ventas', secciones: [{ to: '/admin/crm', texto: 'CRM', icono: MessagesSquare, afuera: true }] },
   { titulo: 'Web', secciones: [{ to: '/admin/clientes', texto: 'Clientes', icono: Users }] },
 ];
 
@@ -38,7 +40,16 @@ function Navegacion({ alElegir }) {
       {GRUPOS.map((g) => (
         <div key={g.titulo} className="space-y-1">
           <p className="px-3.5 pb-0.5 text-[9px] font-black uppercase tracking-widest text-slate-400">{g.titulo}</p>
-          {g.secciones.map(({ to, texto, icono: Icono }) => (
+          {g.secciones.map(({ to, texto, icono: Icono, afuera }) => (afuera ? (
+            <a
+              key={to}
+              href={to}
+              className="relative flex w-full items-center gap-2.5 rounded-[12px] border border-transparent px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-all duration-300 bento-tactil-44 hover:border-slate-200 hover:bg-white hover:text-slate-900 hover:shadow-md hover:shadow-slate-900/5"
+            >
+              <Icono size={18} strokeWidth={2} aria-hidden="true" />
+              {texto}
+            </a>
+          ) : (
             <NavLink
               key={to}
               to={to}
@@ -56,7 +67,7 @@ function Navegacion({ alElegir }) {
                 </>
               )}
             </NavLink>
-          ))}
+          )))}
         </div>
       ))}
       <div className="space-y-1">
